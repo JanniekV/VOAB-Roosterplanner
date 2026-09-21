@@ -1,0 +1,281 @@
+<?php
+session_start();
+require_once __DIR__ . '/db.php';
+
+//Controleert of je bent ingelogd als een geregistreerde gebruiker
+if (!isset($_SESSION["idGebruikers"])) {
+    header("Location: login.php");
+    exit;
+}
+
+$idGebruikers = (int)$_SESSION["idGebruikers"];
+$idBedrijven = (int)$_SESSION["idBedrijven"];
+$rol = $_SESSION["rol"];
+
+$resultPersoonlijk = null;
+$resultOpen = null;
+$mededelingTekst = "";
+$meldingMededeling = "";
+
+// Mededeling opslaan (alleen beheerder)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["mededeling_opslaan"]) && $rol === "beheerder") {
+
+    try {
+        $nieuweTekst = trim($_POST["mededeling_tekst"] ?? "");
+
+        $sqlUpsert = "
+            INSERT INTO mededelingen (idBedrijven, tekst, aangepast_door)
+            VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                tekst = VALUES(tekst),
+                aangepast_door = VALUES(aangepast_door),
+                aangepast_op = CURRENT_TIMESTAMP
+        ";
+
+        $stmtUpsert = $conn->prepare($sqlUpsert);
+
+        if (!$stmtUpsert) {
+            throw new Exception("Mededeling query kon niet worden voorbereid.");
+        }
+
+        $stmtUpsert->bind_param("isi", $idBedrijven, $nieuweTekst, $idGebruikers);
+
+        if (!$stmtUpsert->execute()) {
+            throw new Exception("Mededeling kon niet worden opgeslagen.");
+        }
+
+        header("Location: dashboard.php");
+        exit;
+
+    } catch (Exception $e) {
+
+        $meldingMededeling = "Er is een fout opgetreden bij het opslaan van de mededeling.";
+
+        error_log("Mededeling opslaan fout: " . $e->getMessage());
+
+    } finally {
+
+        if (isset($stmtUpsert) && $stmtUpsert instanceof mysqli_stmt) {
+            $stmtUpsert->close();
+        }
+    }
+}
+
+try {
+    // Persoonlijke shifts ophalen
+    $sqlPersoonlijk = "SELECT *
+                       FROM shifts
+                       WHERE idGebruikers = ?
+                       AND starttijd >= NOW()
+                       ORDER BY starttijd ASC
+                       LIMIT 5";
+
+    $stmtPersoonlijk = $conn->prepare($sqlPersoonlijk);
+
+    if (!$stmtPersoonlijk) {
+        throw new Exception("Persoonlijke shifts query kon niet worden voorbereid.");
+    }
+
+    $stmtPersoonlijk->bind_param("i", $idGebruikers);
+
+    if (!$stmtPersoonlijk->execute()) {
+        throw new Exception("Persoonlijke shifts konden niet worden opgehaald.");
+    }
+
+    $resultPersoonlijk =$stmtPersoonlijk->get_result();
+
+    // Open shifts ophalen
+    $sqlOpen = "SELECT *
+                FROM shifts
+                WHERE idBedrijven = ?
+                AND idGebruikers IS NULL
+                AND starttijd >= NOW()
+                ORDER BY starttijd ASC
+                LIMIT 5";
+
+    $stmtOpen = $conn->prepare($sqlOpen);
+
+    if (!$stmtOpen) {
+        throw new Exception("Open shifts query kon niet worden voorbereid.");
+    }
+
+    $stmtOpen->bind_param("i", $idBedrijven);
+
+    if (!$stmtOpen->execute()) {
+        throw new Exception("Open shifts konden niet worden opgehaald.");
+    }
+
+    $resultOpen = $stmtOpen->get_result();
+
+    // Mededeling ophalen
+    $sqlMededeling = "
+        SELECT tekst
+        FROM mededelingen
+        WHERE idBedrijven = ?
+    ";
+
+    $stmtMededeling = $conn->prepare($sqlMededeling);
+
+    if (!$stmtMededeling) {
+        throw new Exception("Mededeling query kon niet worden voorbereid.");
+    }
+
+    $stmtMededeling->bind_param("i", $idBedrijven);
+
+    if (!$stmtMededeling->execute()) {
+        throw new Exception("Mededeling kon niet worden opgehaald.");
+    }
+
+    $resultMededeling = $stmtMededeling->get_result();
+    $rijMededeling = $resultMededeling->fetch_assoc();
+    $mededelingTekst = $rijMededeling["tekst"] ?? "";
+
+} catch (Exception $e) {
+
+    echo "<p>Er is een fout opgetreden bij het ophalen van de gegevens.</p>";
+
+    error_log("Dashboard fout: " . $e->getMessage());
+
+} finally {
+
+    if (isset($stmtPersoonlijk) && $stmtPersoonlijk instanceof mysqli_stmt) {
+        $stmtPersoonlijk->close();
+    }
+
+    if (isset($stmtOpen) && $stmtOpen instanceof mysqli_stmt) {
+        $stmtOpen->close();
+    }
+
+    if (isset($stmtMededeling) && $stmtMededeling instanceof mysqli_stmt) {
+        $stmtMededeling->close();
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Rooster Maker</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+
+    <?php include 'header.php'; ?>
+
+    <main class="dashboard-container">
+        <h1>Welkom <?php echo htmlspecialchars($_SESSION["gebruikersnaam"]); ?></h1>
+
+        <section class="mededeling-box">
+            <div class="mededeling-header">
+                <h2>Mededelingen</h2>
+
+                <?php if ($rol === "beheerder"): ?>
+                    <button type="button" class="primary-button" onclick="openMededelingModal()">
+                        Mededeling bewerken
+                    </button>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($mededelingTekst !== ""): ?>
+                <p class="mededeling-tekst"><?php echo nl2br(htmlspecialchars($mededelingTekst)); ?></p>
+            <?php else: ?>
+                <p class="mededeling-leeg">Er is momenteel geen mededeling.</p>
+            <?php endif; ?>
+        </section>
+
+        <div class="dashboard-grid">
+            <section class="dashboard-box">
+                <!-- Toont je eigen komende 5 shifts  -->
+                <h2>Mijn eerstvolgende shifts</h2>
+
+                <?php if (mysqli_num_rows($resultPersoonlijk) > 0): ?>
+                    <?php while ($shift = mysqli_fetch_assoc($resultPersoonlijk)): ?>
+                        <div class="shift-card">
+                            <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
+                            <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
+                            <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
+                            <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
+                        </div>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <p>Je hebt nog geen geplande shifts.</p>
+                <?php endif; ?>
+            </section>
+
+            <section class="dashboard-box">
+                <!-- Toont de eerst volgende 5 shifts waar nog geen werknemer aan gekoppeld is  -->
+                <h2>Openstaande shifts</h2>
+
+                <?php if (mysqli_num_rows($resultOpen) > 0): ?>
+                    <?php while ($shift = mysqli_fetch_assoc($resultOpen)): ?>
+                        <div class="shift-card open-shift">
+                            <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
+                            <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
+                            <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
+                            <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
+                        </div>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <p>Er zijn momenteel geen openstaande shifts.</p>
+                <?php endif; ?>
+            </section>
+        </div>
+    </main>
+
+    <?php if ($rol === "beheerder"): ?>
+        <div id="mededelingModal" class="modal">
+            <div class="modal-content-vast">
+                <div class="modal-scroll-inner">
+                    <h3>Mededeling bewerken</h3>
+
+                    <?php if ($meldingMededeling !== ""): ?>
+                        <p class="error"><?php echo htmlspecialchars($meldingMededeling); ?></p>
+                    <?php endif; ?>
+
+                    <form method="post" action="">
+                        <input type="hidden" name="mededeling_opslaan" value="1">
+
+                        <label for="mededeling_tekst">Type hier je mededeling:</label>
+                        <textarea name="mededeling_tekst" id="mededeling_tekst" rows="6"><?php echo htmlspecialchars($mededelingTekst); ?></textarea>
+
+                        <div class="modal-actions">
+                            <button type="button" class="secondary-button" onclick="sluitMededelingModal()">
+                                Annuleren
+                            </button>
+
+                            <button type="submit" class="primary-button">
+                                Opslaan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            function openMededelingModal() {
+                document.getElementById("mededelingModal").style.display = "block";
+                document.body.classList.add("modal-open");
+            }
+
+            function sluitMededelingModal() {
+                document.getElementById("mededelingModal").style.display = "none";
+                document.body.classList.remove("modal-open");
+            }
+
+            window.onclick = function(event) {
+                const modal = document.getElementById("mededelingModal");
+                if (event.target === modal) {
+                    sluitMededelingModal();
+                }
+            }
+        </script>
+    <?php endif; ?>
+
+</body>
+
+</html>

@@ -1,0 +1,224 @@
+<?php
+require_once __DIR__ . '/../includes/auth_check.php';
+
+//Huidige maand ophalen
+$maandParam = $_GET["maand"] ?? date("Y-m-01");
+$maandStart = DateTime::createFromFormat("Y-m-d",
+    substr($maandParam, 0, 10)
+);
+
+if (!$maandStart) {
+    $maandStart = new DateTime("first day of this month");
+}
+
+$maandStart->modify("first day of this month");
+
+$maandEinde = clone $maandStart;
+
+$maandEinde->modify("last day of this month");
+
+$vorigeMaand =(clone $maandStart)->modify("-1 month")->format("Y-m-01");
+
+$volgendeMaand =(clone $maandStart)->modify("+1 month")->format("Y-m-01");
+
+$maanden = [
+    1 => "Januari",
+    2 => "Februari",
+    3 => "Maart",
+    4 => "April",
+    5 => "Mei",
+    6 => "Juni",
+    7 => "Juli",
+    8 => "Augustus",
+    9 => "September",
+    10 => "Oktober",
+    11 => "November",
+    12 => "December"
+];
+
+$maandTitel = $maanden[(int)$maandStart->format("n")] . " " . $maandStart->format("Y");
+
+$startRange = $maandStart->format("Y-m-d 00:00:00");
+
+$endRange = $maandEinde->format("Y-m-d 23:59:59");
+
+$shiftsPerDag = [];
+
+try {
+    ///Alle shifts ophalen
+    $sqlShifts = "
+        SELECT
+            s.*,
+            g.gebruikersnaam
+        FROM shifts s
+        LEFT JOIN gebruikers g
+            ON s.idGebruikers = g.idGebruikers
+        WHERE s.starttijd
+            BETWEEN ? AND ?
+        ORDER BY s.starttijd ASC
+    ";
+
+    $stmtShifts = $conn->prepare($sqlShifts);
+
+    if (!$stmtShifts) {
+        throw new Exception("Shift query kon niet worden voorbereid.");
+    }
+
+    $stmtShifts->bind_param("ss", $startRange, $endRange);
+
+    if (!$stmtShifts->execute()) {
+        throw new Exception("Shifts konden niet worden opgehaald.");
+    }
+
+    $resultShifts = $stmtShifts->get_result();
+
+    while ($shift =$resultShifts->fetch_assoc()) {
+        $dag = date("Y-m-d", strtotime($shift["starttijd"]));
+
+        $shiftsPerDag[$dag][] = $shift;
+    }
+
+} catch (Exception $e) {
+
+    echo "<p>Er is een fout opgetreden bij het ophalen van de shifts.</p>";
+
+    error_log("Roosterplanner fout: " . $e->getMessage());
+
+} finally {
+
+    if (isset($stmtShifts) && $stmtShifts instanceof mysqli_stmt) {
+        $stmtShifts->close();
+    }
+}
+
+//Kalender gegevens
+$eersteWeekdag = (int)$maandStart->format("N");
+$aantalDagen = (int)$maandStart->format("t");
+?>
+
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rooster</title>
+    <link rel="stylesheet" href="../style.css">
+
+</head>
+
+<body>
+
+    <?php include 'header.php'; ?>
+
+    <main class="planner-container">
+        <div class="calendar-nav">
+            <a href="?maand=<?php echo $vorigeMaand; ?>">&larr; Vorige maand</a>
+            <h2><?php echo $maandTitel; ?></h2>
+            <a href="?maand=<?php echo $volgendeMaand; ?>">Volgende maand &rarr;</a>
+        </div>
+
+        <div class="calendar-legend">
+            <div>Ma</div>
+            <div>Di</div>
+            <div>Wo</div>
+            <div>Do</div>
+            <div>Vr</div>
+            <div>Za</div>
+            <div>Zo</div>
+        </div>
+
+        <div class="calendar-grid">
+            <?php for ($i = 1; $i < $eersteWeekdag; $i++): ?>
+                <div class="calendar-cell empty"></div>
+            <?php endfor; ?>
+
+            <?php for ($dag = 1; $dag <= $aantalDagen; $dag++): ?>
+                <?php
+                $datum = $maandStart->format("Y-m-") . str_pad($dag, 2, "0", STR_PAD_LEFT);
+                $isVandaag = ($datum === date("Y-m-d"));
+                ?>
+                <div class="calendar-cell <?php echo $isVandaag ? 'today' : ''; ?>">
+                    <div class="day-number"><?php echo $dag; ?></div>
+
+                    <!-- voor elke shift wordt er een nieuw blokje gemaakt -->
+                    <?php if (!empty($shiftsPerDag[$datum])): ?>
+                        <?php foreach ($shiftsPerDag[$datum] as $shift): ?>
+                            <button
+                                type="button"
+                                class="shift-item <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"s
+                                data-locatie="<?php echo htmlspecialchars($shift['locatie'] ?? '', ENT_QUOTES); ?>"
+                                data-informatie="<?php echo htmlspecialchars($shift['informatie'] ?? '', ENT_QUOTES); ?>"
+                                data-starttijd="<?php echo date("d-m-Y H:i", strtotime($shift['starttijd'])); ?>"
+                                data-eindtijd="<?php echo date("d-m-Y H:i", strtotime($shift['eindtijd'])); ?>"
+                                data-werknemer="<?php echo htmlspecialchars($shift['gebruikersnaam'] ?? 'Nog niet gekoppeld', ENT_QUOTES); ?>"
+                                onclick="openDetailModal(this)">
+                                <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong><br>
+                                <?php echo htmlspecialchars($shift["locatie"]); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            <?php endfor; ?>
+        </div>
+    </main>
+
+    <!-- Toont de informatie die bij een shift hoort in een popup -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h3>Shift informatie</h3>
+
+            <div class="detail-row">
+                <span class="detail-label">Locatie:</span>
+                <span id="modalLocatie"></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Werknemer:</span>
+                <span id="modalWerknemer"></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Begin tijd:</span>
+                <span id="modalStarttijd"></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Eind tijd:</span>
+                <span id="modalEindtijd"></span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Extra informatie:</span>
+                <p id="modalInformatie"></p>
+            </div>
+
+            <button type="button" class="close-button" onclick="sluitDetailModal()">Sluiten</button>
+        </div>
+    </div>
+
+    <script>
+        function openDetailModal(button) {
+            document.getElementById("modalLocatie").textContent = button.dataset.locatie || "";
+            document.getElementById("modalWerknemer").textContent = button.dataset.werknemer || "Nog niet gekoppeld";
+            document.getElementById("modalStarttijd").textContent = button.dataset.starttijd || "";
+            document.getElementById("modalEindtijd").textContent = button.dataset.eindtijd || "";
+            document.getElementById("modalInformatie").textContent = button.dataset.informatie || "Geen extra informatie";
+            document.getElementById("detailModal").style.display = "block";
+        }
+
+        function sluitDetailModal() {
+            document.getElementById("detailModal").style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById("detailModal");
+            if (event.target === modal) {
+                sluitDetailModal();
+            }
+        }
+    </script>
+
+</body>
+
+</html>
