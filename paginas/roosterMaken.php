@@ -153,6 +153,13 @@ $aantalDagen = (int)$maandStart->format("t");
             </button>
         </div>
 
+        <?php if (($_GET['conflict'] ?? '') === 'verlof'): ?>
+            <p class="error">
+                De shift is niet opgeslagen: deze werknemer heeft op deze datum al een verlofaanvraag
+                (goedgekeurd of in behandeling) staan.
+            </p>
+        <?php endif; ?>
+
         <div class="calendar-nav">
             <a href="?maand=<?php echo $vorigeMaand; ?>">&larr; Vorige maand</a>
             <h2><?php echo $maandTitel; ?></h2>

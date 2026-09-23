@@ -95,6 +95,12 @@ a:hover {
     color: var(--kleur-error);
 }
 
+.melding-waarschuwing {
+    margin-bottom: 15px;
+    color: var(--kleur-error);
+    font-weight: bold;
+}
+
 
 /* ==========================================================
    LOGIN / STARTPAGINA

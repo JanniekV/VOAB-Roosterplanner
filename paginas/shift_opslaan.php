@@ -18,6 +18,44 @@ try {
         $eindtijd = date("Y-m-d H:i:s", strtotime($_POST["eindtijd"]));
         $redirectMaand = date("Y-m-01", strtotime($_POST["starttijd"]));
 
+        //Controleren op een conflicterende verlofaanvraag (goedgekeurd of in behandeling)
+        if ($idGebruikers !== "") {
+            $datumStart = date("Y-m-d", strtotime($_POST["starttijd"]));
+            $datumEind = date("Y-m-d", strtotime($_POST["eindtijd"]));
+            $idGebruikersCheck = (int)$idGebruikers;
+
+            $sqlVerlofCheck = "
+                SELECT idVerlofAanvragen
+                FROM verlofaanvragen
+                WHERE idGebruikers = ?
+                AND idBedrijven = ?
+                AND datum BETWEEN ? AND ?
+                AND status IN ('Goedgekeurd', 'In behandeling')
+                LIMIT 1
+            ";
+
+            $stmtVerlofCheck = $conn->prepare($sqlVerlofCheck);
+
+            if (!$stmtVerlofCheck) {
+                throw new Exception("Verlofcontrole kon niet worden voorbereid.");
+            }
+
+            $stmtVerlofCheck->bind_param("iiss", $idGebruikersCheck, $idBedrijven, $datumStart, $datumEind);
+
+            if (!$stmtVerlofCheck->execute()) {
+                throw new Exception("Verlofcontrole kon niet worden uitgevoerd.");
+            }
+
+            $verlofConflict = $stmtVerlofCheck->get_result()->fetch_assoc();
+            $stmtVerlofCheck->close();
+
+            //Shift niet opslaan als de werknemer op deze datum al verlof heeft aangevraagd
+            if ($verlofConflict) {
+                header("Location: roosterMaken.php?maand=" . $redirectMaand . "&conflict=verlof");
+                exit;
+            }
+        }
+
         //shift zonder werknemer
         if ($idGebruikers === "") {
             $sql = "
@@ -115,6 +153,10 @@ try {
     error_log("Shift opslaan fout: " . $e->getMessage());
 
 } finally {
+
+    if (isset($stmtVerlofCheck) && $stmtVerlofCheck instanceof mysqli_stmt) {
+        $stmtVerlofCheck->close();
+    }
 
     if (isset($stmt) && $stmt instanceof mysqli_stmt) {
         $stmt->close();

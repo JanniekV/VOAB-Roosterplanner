@@ -36,6 +36,69 @@ try {
             throw new Exception("Status kon niet worden bijgewerkt.");
         }
 
+        //Bij goedkeuren controleren of er al shifts gepland staan op die datum
+        if ($status === "Goedgekeurd") {
+            $sqlAanvraag = "
+                SELECT idGebruikers, datum
+                FROM verlofaanvragen
+                WHERE idVerlofAanvragen = ?
+                AND idBedrijven = ?
+            ";
+
+            $stmtAanvraag = $conn->prepare($sqlAanvraag);
+
+            if (!$stmtAanvraag) {
+                throw new Exception("Aanvraaggegevens konden niet worden opgehaald.");
+            }
+
+            $stmtAanvraag->bind_param("ii", $aanvraagId, $idBedrijven);
+
+            if (!$stmtAanvraag->execute()) {
+                throw new Exception("Aanvraaggegevens konden niet worden opgehaald.");
+            }
+
+            $aanvraagRow = $stmtAanvraag->get_result()->fetch_assoc();
+            $stmtAanvraag->close();
+
+            if ($aanvraagRow) {
+                $sqlShiftOntkoppel = "
+                    UPDATE shifts
+                    SET idGebruikers = NULL
+                    WHERE idGebruikers = ?
+                    AND idBedrijven = ?
+                    AND DATE(starttijd) <= ?
+                    AND DATE(eindtijd) >= ?
+                ";
+
+                $stmtShiftCheck = $conn->prepare($sqlShiftOntkoppel);
+
+                if (!$stmtShiftCheck) {
+                    throw new Exception("Shiftcontrole kon niet worden voorbereid.");
+                }
+
+                $stmtShiftCheck->bind_param(
+                    "iiss",
+                    $aanvraagRow["idGebruikers"],
+                    $idBedrijven,
+                    $aanvraagRow["datum"],
+                    $aanvraagRow["datum"]
+                );
+
+                if (!$stmtShiftCheck->execute()) {
+                    throw new Exception("Shiftcontrole kon niet worden uitgevoerd.");
+                }
+
+                $aantalOntkoppeld = $stmtShiftCheck->affected_rows;
+                $stmtShiftCheck->close();
+
+                //Werknemer is losgekoppeld van shift(s) op de verlofdatum; hierover informeren
+                if ($aantalOntkoppeld > 0) {
+                    header("Location: verlof_beheren.php?waarschuwing=shiftontkoppeld");
+                    exit;
+                }
+            }
+        }
+
         header("Location: verlof_beheren.php");
         exit;
     }
@@ -80,6 +143,14 @@ try {
         $stmtUpdate->close();
     }
 
+    if (isset($stmtAanvraag) && $stmtAanvraag instanceof mysqli_stmt) {
+        $stmtAanvraag->close();
+    }
+
+    if (isset($stmtShiftCheck) && $stmtShiftCheck instanceof mysqli_stmt) {
+        $stmtShiftCheck->close();
+    }
+
     if (isset($stmt) && $stmt instanceof mysqli_stmt) {
         $stmt->close();
     }
@@ -105,6 +176,12 @@ try {
             <h1>Verlof beheren</h1>
             <a href="verlof.php" class="primary-button">Terug naar verlof</a>
         </div>
+
+        <?php if (($_GET['waarschuwing'] ?? '') === 'shiftontkoppeld'): ?>
+            <p class="melding-waarschuwing">
+                Let op: de aanvraag is goedgekeurd. Deze werknemer stond op die datum ingepland voor een shift, de werknemer is uit deze shift gehaald, de shift zelf blijft bestaan (nu zonder werknemer).
+            </p>
+        <?php endif; ?>
 
         <div class="verlof-overzicht">
             <?php if (mysqli_num_rows($result) > 0): ?>
