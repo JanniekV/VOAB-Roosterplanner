@@ -3,7 +3,8 @@ require_once __DIR__ . '/../includes/auth_check.php';
 
 //Huidige maand ophalen
 $maandParam = $_GET["maand"] ?? date("Y-m-01");
-$maandStart = DateTime::createFromFormat("Y-m-d",
+$maandStart = DateTime::createFromFormat(
+    "Y-m-d",
     substr($maandParam, 0, 10)
 );
 
@@ -17,9 +18,9 @@ $maandEinde = clone $maandStart;
 
 $maandEinde->modify("last day of this month");
 
-$vorigeMaand =(clone $maandStart)->modify("-1 month")->format("Y-m-01");
+$vorigeMaand = (clone $maandStart)->modify("-1 month")->format("Y-m-01");
 
-$volgendeMaand =(clone $maandStart)->modify("+1 month")->format("Y-m-01");
+$volgendeMaand = (clone $maandStart)->modify("+1 month")->format("Y-m-01");
 
 $maanden = [
     1 => "Januari",
@@ -72,18 +73,16 @@ try {
 
     $resultShifts = $stmtShifts->get_result();
 
-    while ($shift =$resultShifts->fetch_assoc()) {
+    while ($shift = $resultShifts->fetch_assoc()) {
         $dag = date("Y-m-d", strtotime($shift["starttijd"]));
 
         $shiftsPerDag[$dag][] = $shift;
     }
-
 } catch (Exception $e) {
 
     echo "<p>Er is een fout opgetreden bij het ophalen van de shifts.</p>";
 
     error_log("Roosterplanner fout: " . $e->getMessage());
-
 } finally {
 
     if (isset($stmtShifts) && $stmtShifts instanceof mysqli_stmt) {
@@ -146,7 +145,7 @@ $aantalDagen = (int)$maandStart->format("t");
                         <?php foreach ($shiftsPerDag[$datum] as $shift): ?>
                             <button
                                 type="button"
-                                class="shift-item <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"s
+                                class="shift-item <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>" s
                                 data-locatie="<?php echo htmlspecialchars($shift['locatie'] ?? '', ENT_QUOTES); ?>"
                                 data-informatie="<?php echo htmlspecialchars($shift['informatie'] ?? '', ENT_QUOTES); ?>"
                                 data-starttijd="<?php echo date("d-m-Y H:i", strtotime($shift['starttijd'])); ?>"
@@ -155,6 +154,9 @@ $aantalDagen = (int)$maandStart->format("t");
                                 onclick="openDetailModal(this)">
                                 <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong><br>
                                 <?php echo htmlspecialchars($shift["locatie"]); ?>
+                                <?php if (!empty($shift["gebruikersnaam"])): ?>
+                                    <br><small><?php echo htmlspecialchars($shift["gebruikersnaam"]); ?></small>
+                                <?php endif; ?>
                             </button>
                         <?php endforeach; ?>
                     <?php endif; ?>
