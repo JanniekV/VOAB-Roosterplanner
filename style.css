@@ -246,13 +246,68 @@ input:not([type="checkbox"]):not([type="radio"]) {
 
 .navbar {
     display: flex;
-    gap: 20px;
+    align-items: center;
+    gap: 6px;
 }
 
-.navbar a {
+.navbar > a.actief {
+    outline: 2px solid var(--kleur-white);
+    outline-offset: -2px;
+}
+
+.navbar > a {
     color: var(--kleur-white);
     text-decoration: none;
     font-weight: bold;
+}
+
+/* ---------- Beheer-dropdown (Rooster maken / Werknemers beheren) ---------- */
+
+.nav-dropdown {
+    position: relative;;
+}
+
+.nav-dropdown-toggle {
+    font-family: inherit;
+    font-size: 1em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: bold;
+}
+
+.nav-dropdown-toggle.actief {
+    outline: 2px solid var(--kleur-white);
+    outline-offset: -2px;
+}
+
+.nav-dropdown-pijl {
+    font-size: 0.7em;
+}
+
+.nav-dropdown-menu {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    background: var(--kleur-white);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    padding: 8px;
+    min-width: 200px;
+    z-index: 10;
+    gap: 8px;
+    font-weight: bold;
+}
+
+.nav-dropdown-menu.open {
+    display: flex;
+}
+
+.nav-dropdown-menu a.actief {
+    outline: 2px solid var(--kleur-white);
+    outline-offset: -2px;
 }
 
 .menu-toggle {
@@ -927,6 +982,41 @@ body.modal-open {
         border-top: 1px solid rgba(255, 255, 255, 0.15);
         width: 100%;
         box-sizing: border-box;
+    }
+
+    /* ---------- Beheer-dropdown op mobiel: onderdeel van de uitklaplijst ---------- */
+    .nav-dropdown {
+        width: 100%;
+    }
+
+    .nav-dropdown-toggle {
+        width: 100%;
+        padding: 12px 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        box-sizing: border-box;
+        justify-content: space-between;
+    }
+
+    .nav-dropdown-menu {
+        position: static;
+        box-shadow: none;
+        border-radius: 0;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0 0 0 16px;
+        background: transparent;
+    }
+
+    .nav-dropdown-menu a {
+        color: var(--kleur-white);
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .nav-dropdown-menu a:hover {
+        background: rgba(255, 255, 255, 0.12);
     }
 
     /* ---------- Login / startpagina ---------- */
