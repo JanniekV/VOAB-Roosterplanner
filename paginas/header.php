@@ -1,5 +1,3 @@
-
-
 <header class="header">
 
     <div class="logo-section">
@@ -19,6 +17,7 @@
         <a href="rooster.php">Rooster</a>
         <a href="verlof.php">Verlof aanvragen</a>
         <a href="uren.php">Uren registreren</a>
+        <a href="richtlijnen.php">Regels en richtlijnen</a>
 
         <!-- Zorgt ervoor dat deze alleen getoont worden als je als beheerder bent ingelogd -->
         <?php if ($_SESSION['rol'] === 'beheerder') : ?>
