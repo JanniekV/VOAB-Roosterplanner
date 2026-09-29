@@ -2,16 +2,16 @@
 //Maakt verbinding met de database
 
 //Hosting op de live
-// $host = "database-5021531485.webspace-host.com";
-// $dbname = "dbs16173638";
-// $username = "dbu1223801";
-// $password = "Roosterplanner9571!";
+$host = "database-5021531485.webspace-host.com";
+$dbname = "dbs16173638";
+$username = "dbu1223801";
+$password = "Roosterplanner9571!";
 
 //hosting local
-$host = "localhost";
-$dbname = "rooster_maker";
-$username = "root";
-$password = "root";
+// $host = "localhost";
+// $dbname = "rooster_maker";
+// $username = "root";
+// $password = "root";
 
    try {
        $conn = new mysqli($host, $username, $password, $dbname);

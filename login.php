@@ -46,6 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $_SESSION["gebruikersnaam"] = $rij["gebruikersnaam"];
                 $_SESSION["rol"] = $rij["rol"];
                 $_SESSION["idBedrijven"] = $rij["idBedrijven"];
+                $_SESSION["moet_wachtwoord_wijzigen"] = (bool)$rij["moet_wachtwoord_wijzigen"];
 
                 // "Onthoud mij" - maakt een veilig selector/validator-token aan voor 30 dagen
                 if (isset($_POST["onthoud_mij"])) {

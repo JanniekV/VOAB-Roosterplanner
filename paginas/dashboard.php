@@ -1,12 +1,5 @@
 <?php
-session_start();
-require_once __DIR__ . '/db.php';
-
-//Controleert of je bent ingelogd als een geregistreerde gebruiker
-if (!isset($_SESSION["idGebruikers"])) {
-    header("Location: login.php");
-    exit;
-}
+require_once __DIR__ . '/../includes/auth_check.php';
 
 $idGebruikers = (int)$_SESSION["idGebruikers"];
 $idBedrijven = (int)$_SESSION["idBedrijven"];

@@ -180,18 +180,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
 
         // maakt de nieuwe werknemer aan
         $sql = "INSERT INTO gebruikers (
-                    idBedrijven,
-                    gebruikersnaam,
-                    wachtwoord,
-                    rol,
-                    beschikbaar_maandag,
-                    beschikbaar_dinsdag,
-                    beschikbaar_woensdag,
-                    beschikbaar_donderdag,
-                    beschikbaar_vrijdag,
-                    beschikbaar_zaterdag,
-                    beschikbaar_zondag
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            idBedrijven, gebruikersnaam, wachtwoord, rol,
+            beschikbaar_maandag, beschikbaar_dinsdag, beschikbaar_woensdag,
+            beschikbaar_donderdag, beschikbaar_vrijdag, beschikbaar_zaterdag,
+            beschikbaar_zondag, moet_wachtwoord_wijzigen
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
 
         $stmt = $conn->prepare($sql);
 
