@@ -18,6 +18,11 @@ try {
         $eindtijd = date("Y-m-d H:i:s", strtotime($_POST["eindtijd"]));
         $redirectMaand = date("Y-m-01", strtotime($_POST["starttijd"]));
 
+        //Alleen toegestane locaties accepteren, ongeacht wat er binnenkomt
+        if (!in_array($locatie, ['Bar', 'Keuken'], true)) {
+            $locatie = 'Bar';
+        }
+
         //Controleren op een conflicterende verlofaanvraag (goedgekeurd of in behandeling)
         if ($idGebruikers !== "") {
             $datumStart = date("Y-m-d", strtotime($_POST["starttijd"]));

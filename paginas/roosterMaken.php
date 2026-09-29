@@ -166,6 +166,12 @@ $aantalDagen = (int)$maandStart->format("t");
             <a href="?maand=<?php echo $volgendeMaand; ?>">Volgende maand &rarr;</a>
         </div>
 
+        <div class="locatie-legenda">
+            <span class="locatie-legenda-item"><span class="locatie-bolletje shift-locatie-bar"></span> Bar</span>
+            <span class="locatie-legenda-item"><span class="locatie-bolletje shift-locatie-keuken"></span> Keuken</span>
+            <span class="locatie-legenda-item"><span class="locatie-bolletje geen-werknemer"></span> Geen werknemer gekoppeld</span>
+        </div>
+
         <div class="calendar-legend">
             <div>Ma</div>
             <div>Di</div>
@@ -191,9 +197,13 @@ $aantalDagen = (int)$maandStart->format("t");
 
                     <?php if (!empty($shiftsPerDag[$datum])): ?>
                         <?php foreach ($shiftsPerDag[$datum] as $shift): ?>
+                            <?php
+                                $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
+                                $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                            ?>
                             <button
                                 type="button"
-                                class="shift-item <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"
+                                class="shift-item <?php echo $locatieClass; ?> <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"
                                 data-id="<?php echo $shift['idShifts']; ?>"
                                 data-locatie="<?php echo htmlspecialchars($shift['locatie'] ?? '', ENT_QUOTES); ?>"
                                 data-informatie="<?php echo htmlspecialchars($shift['informatie'] ?? '', ENT_QUOTES); ?>"
@@ -201,8 +211,7 @@ $aantalDagen = (int)$maandStart->format("t");
                                 data-eindtijd="<?php echo date("Y-m-d\TH:i", strtotime($shift['eindtijd'])); ?>"
                                 data-idgebruiker="<?php echo $shift['idGebruikers'] ?? ''; ?>"
                                 onclick="openEditModal(this)">
-                                <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong><br>
-                                <?php echo htmlspecialchars($shift["locatie"]); ?>
+                                <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong>
                                 <?php if (!empty($shift["gebruikersnaam"])): ?>
                                     <br><small><?php echo htmlspecialchars($shift["gebruikersnaam"]); ?></small>
                                 <?php endif; ?>
@@ -223,7 +232,10 @@ $aantalDagen = (int)$maandStart->format("t");
                 <input type="hidden" id="delete_shift_id">
 
                 <label for="locatie">Locatie</label>
-                <input type="text" name="locatie" id="locatie" required>
+                <select name="locatie" id="locatie" required>
+                    <option value="Bar">Bar</option>
+                    <option value="Keuken">Keuken</option>
+                </select>
 
                 <label for="idGebruikers">Werknemer</label>
                 <select name="idGebruikers" id="idGebruikers">
@@ -296,7 +308,7 @@ $aantalDagen = (int)$maandStart->format("t");
             document.getElementById("modalTitle").textContent = "Nieuwe shift toevoegen";
             document.getElementById("shiftForm").action = "shift_opslaan.php";
             document.getElementById("shift_id").value = "";
-            document.getElementById("locatie").value = "";
+            document.getElementById("locatie").value = "Bar";
             document.getElementById("idGebruikers").value = "";
             document.getElementById("informatie").value = "";
             document.getElementById("starttijd").value = "";

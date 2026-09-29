@@ -19,6 +19,8 @@
     --kleur-shift-open: #ffb3b3;
     --kleur-geen-werknemer: #f66b6b;
     --kleur-geen-werknemer-hover: #ffb3b3;
+    --kleur-locatie-bar: #0056b3;
+    --kleur-locatie-keuken: #fd7e14;
     --lettertype-body: Arial, sans-serif;
 }
 
@@ -264,16 +266,16 @@ input:not([type="checkbox"]):not([type="radio"]) {
 /* ---------- Beheer-dropdown (Rooster maken / Werknemers beheren) ---------- */
 
 .nav-dropdown {
-    position: relative;;
+    position: relative;
 }
 
 .nav-dropdown-toggle {
     font-family: inherit;
     font-size: 1em;
+    font-weight: bold;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-weight: bold;
 }
 
 .nav-dropdown-toggle.actief {
@@ -298,7 +300,6 @@ input:not([type="checkbox"]):not([type="radio"]) {
     min-width: 200px;
     z-index: 10;
     gap: 8px;
-    font-weight: bold;
 }
 
 .nav-dropdown-menu.open {
@@ -409,6 +410,11 @@ input:not([type="checkbox"]):not([type="radio"]) {
     padding: 14px;
     border-radius: 10px;
     margin-bottom: 12px;
+    border-left: 6px solid var(--kleur-locatie-bar);
+}
+
+.shift-card.shift-locatie-keuken {
+    border-left-color: var(--kleur-locatie-keuken);
 }
 
 .open-shift {
@@ -521,8 +527,9 @@ input:not([type="checkbox"]):not([type="radio"]) {
     display: block;
     text-align: left;
     margin-bottom: 8px;
-    padding: 8px;
+    padding: 8px 8px 8px 10px;
     border: none;
+    border-left: 6px solid transparent;
     border-radius: 8px;
     background: var(--kleur-button);
     cursor: pointer;
@@ -538,6 +545,51 @@ input:not([type="checkbox"]):not([type="radio"]) {
 
 .geen-werknemer:hover {
     background: var(--kleur-geen-werknemer-hover);
+}
+
+/* Locatie: los van de gekoppeld/niet-gekoppeld kleur, altijd zichtbaar als rand */
+.shift-locatie-bar {
+    border-left-color: var(--kleur-locatie-bar);
+}
+
+.shift-locatie-keuken {
+    border-left-color: var(--kleur-locatie-keuken);
+}
+
+/* Kleurenlegenda boven de kalender */
+.locatie-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.9em;
+}
+
+.locatie-legenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.locatie-bolletje {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--kleur-button);
+}
+
+.locatie-bolletje.shift-locatie-bar {
+    background: var(--kleur-locatie-bar);
+}
+
+.locatie-bolletje.shift-locatie-keuken {
+    background: var(--kleur-locatie-keuken);
+}
+
+.locatie-bolletje.geen-werknemer {
+    background: var(--kleur-geen-werknemer);
 }
 
 
@@ -672,7 +724,12 @@ body.modal-open {
     background: var(--kleur-white);
     border-radius: 12px;
     padding: 16px;
+    border-left: 6px solid var(--kleur-locatie-bar);
     box-shadow: 0 0 8px rgba(0, 0, 0, 0.08);
+}
+
+.shift-kaart.shift-locatie-keuken {
+    border-left-color: var(--kleur-locatie-keuken);
 }
 
 .shift-kaart h3 {

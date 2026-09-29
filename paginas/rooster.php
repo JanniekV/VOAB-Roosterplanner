@@ -3,8 +3,7 @@ require_once __DIR__ . '/../includes/auth_check.php';
 
 //Huidige maand ophalen
 $maandParam = $_GET["maand"] ?? date("Y-m-01");
-$maandStart = DateTime::createFromFormat(
-    "Y-m-d",
+$maandStart = DateTime::createFromFormat("Y-m-d",
     substr($maandParam, 0, 10)
 );
 
@@ -18,9 +17,9 @@ $maandEinde = clone $maandStart;
 
 $maandEinde->modify("last day of this month");
 
-$vorigeMaand = (clone $maandStart)->modify("-1 month")->format("Y-m-01");
+$vorigeMaand =(clone $maandStart)->modify("-1 month")->format("Y-m-01");
 
-$volgendeMaand = (clone $maandStart)->modify("+1 month")->format("Y-m-01");
+$volgendeMaand =(clone $maandStart)->modify("+1 month")->format("Y-m-01");
 
 $maanden = [
     1 => "Januari",
@@ -73,16 +72,18 @@ try {
 
     $resultShifts = $stmtShifts->get_result();
 
-    while ($shift = $resultShifts->fetch_assoc()) {
+    while ($shift =$resultShifts->fetch_assoc()) {
         $dag = date("Y-m-d", strtotime($shift["starttijd"]));
 
         $shiftsPerDag[$dag][] = $shift;
     }
+
 } catch (Exception $e) {
 
     echo "<p>Er is een fout opgetreden bij het ophalen van de shifts.</p>";
 
     error_log("Roosterplanner fout: " . $e->getMessage());
+
 } finally {
 
     if (isset($stmtShifts) && $stmtShifts instanceof mysqli_stmt) {
@@ -117,6 +118,12 @@ $aantalDagen = (int)$maandStart->format("t");
             <a href="?maand=<?php echo $volgendeMaand; ?>">Volgende maand &rarr;</a>
         </div>
 
+        <div class="locatie-legenda">
+            <span class="locatie-legenda-item"><span class="locatie-bolletje shift-locatie-bar"></span> Bar</span>
+            <span class="locatie-legenda-item"><span class="locatie-bolletje shift-locatie-keuken"></span> Keuken</span>
+            <span class="locatie-legenda-item"><span class="locatie-bolletje geen-werknemer"></span> Geen werknemer gekoppeld</span>
+        </div>
+
         <div class="calendar-legend">
             <div>Ma</div>
             <div>Di</div>
@@ -143,17 +150,20 @@ $aantalDagen = (int)$maandStart->format("t");
                     <!-- voor elke shift wordt er een nieuw blokje gemaakt -->
                     <?php if (!empty($shiftsPerDag[$datum])): ?>
                         <?php foreach ($shiftsPerDag[$datum] as $shift): ?>
+                            <?php
+                                $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
+                                $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                            ?>
                             <button
                                 type="button"
-                                class="shift-item <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>" s
+                                class="shift-item <?php echo $locatieClass; ?> <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"
                                 data-locatie="<?php echo htmlspecialchars($shift['locatie'] ?? '', ENT_QUOTES); ?>"
                                 data-informatie="<?php echo htmlspecialchars($shift['informatie'] ?? '', ENT_QUOTES); ?>"
                                 data-starttijd="<?php echo date("d-m-Y H:i", strtotime($shift['starttijd'])); ?>"
                                 data-eindtijd="<?php echo date("d-m-Y H:i", strtotime($shift['eindtijd'])); ?>"
                                 data-werknemer="<?php echo htmlspecialchars($shift['gebruikersnaam'] ?? 'Nog niet gekoppeld', ENT_QUOTES); ?>"
                                 onclick="openDetailModal(this)">
-                                <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong><br>
-                                <?php echo htmlspecialchars($shift["locatie"]); ?>
+                                <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong>
                                 <?php if (!empty($shift["gebruikersnaam"])): ?>
                                     <br><small><?php echo htmlspecialchars($shift["gebruikersnaam"]); ?></small>
                                 <?php endif; ?>

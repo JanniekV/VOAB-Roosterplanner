@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/db.php';
 
 //Controleert of je bent ingelogd als een geregistreerde gebruiker
 if (!isset($_SESSION["idGebruikers"])) {
@@ -194,7 +194,11 @@ try {
 
                 <?php if (mysqli_num_rows($resultPersoonlijk) > 0): ?>
                     <?php while ($shift = mysqli_fetch_assoc($resultPersoonlijk)): ?>
-                        <div class="shift-card">
+                        <?php
+                            $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
+                            $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                        ?>
+                        <div class="shift-card <?php echo $locatieClass; ?>">
                             <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
                             <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
@@ -212,7 +216,11 @@ try {
 
                 <?php if (mysqli_num_rows($resultOpen) > 0): ?>
                     <?php while ($shift = mysqli_fetch_assoc($resultOpen)): ?>
-                        <div class="shift-card open-shift">
+                        <?php
+                            $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
+                            $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                        ?>
+                        <div class="shift-card open-shift <?php echo $locatieClass; ?>">
                             <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
                             <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>

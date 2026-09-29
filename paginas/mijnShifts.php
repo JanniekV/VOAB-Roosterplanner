@@ -157,7 +157,11 @@ try {
             <!-- Voor elke shift die je hebt wordt er een nieuw blokje gemaakt -->
             <?php if ($resultShifts && $resultShifts->num_rows > 0): ?>
                 <?php while ($shift = $resultShifts->fetch_assoc()): ?>
-                    <div class="shift-kaart">
+                    <?php
+                        $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
+                        $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                    ?>
+                    <div class="shift-kaart <?php echo $locatieClass; ?>">
                         <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
                         <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                         <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>

@@ -179,7 +179,8 @@ try {
 
         <?php if (($_GET['waarschuwing'] ?? '') === 'shiftontkoppeld'): ?>
             <p class="melding-waarschuwing">
-                Let op: de aanvraag is goedgekeurd. Deze werknemer stond op die datum ingepland voor een shift, de werknemer is uit deze shift gehaald, de shift zelf blijft bestaan (nu zonder werknemer).
+                Let op: de aanvraag is goedgekeurd. Deze werknemer stond op die datum nog ingepland voor
+                een shift; deze koppeling is automatisch verwijderd, de shift zelf blijft bestaan (nu zonder werknemer).
             </p>
         <?php endif; ?>
 
