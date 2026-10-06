@@ -6,6 +6,9 @@ $idGebruikers = (int)$_SESSION["idGebruikers"];
 $gebruiker = null;
 $resultShifts = null;
 
+//Nederlandse dagnamen, zodat dit niet afhankelijk is van de taalinstelling van de server
+$dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 5 => "vrijdag", 6 => "zaterdag", 7 => "zondag"];
+
 try {
     //Haalt de gegevens op van de gebruiker die nu is ingelogd
     $sqlGebruiker = "
@@ -169,7 +172,7 @@ try {
                     ?>
                     <div class="shift-kaart <?php echo $locatieClass; ?>">
                         <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
-                        <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
+                        <p><strong>Datum:</strong> <?php echo $dagnamen[(int)date("N", strtotime($shift["starttijd"]))]; ?> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                         <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
                         <p><strong>Extra informatie:</strong> <?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
                     </div>

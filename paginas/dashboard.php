@@ -10,6 +10,10 @@ $resultOpen = null;
 $mededelingTekst = "";
 $meldingMededeling = "";
 
+//Nederlandse dagnamen, zodat dit niet afhankelijk is van de taalinstelling van de server
+$dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 5 => "vrijdag", 6 => "zaterdag", 7 => "zondag"];
+
+
 // Mededeling opslaan (alleen beheerder)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["mededeling_opslaan"]) && $rol === "beheerder") {
 
@@ -193,7 +197,7 @@ try {
                         ?>
                         <div class="shift-card <?php echo $locatieClass; ?>">
                             <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
-                            <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
+                            <p><strong>Datum:</strong> <?php echo $dagnamen[(int)date("N", strtotime($shift["starttijd"]))]; ?> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
                             <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
                         </div>
@@ -215,7 +219,7 @@ try {
                         ?>
                         <div class="shift-card open-shift <?php echo $locatieClass; ?>">
                             <h3><?php echo htmlspecialchars($shift["locatie"]); ?></h3>
-                            <p><strong>Datum:</strong> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
+                            <p><strong>Datum:</strong> <?php echo $dagnamen [(int)date("N", strtotime($shift["starttijd"]))]; ?> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
                             <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
                         </div>
