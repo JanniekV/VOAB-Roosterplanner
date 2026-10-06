@@ -59,6 +59,7 @@ try {
 
             $aanvraagRow = $stmtAanvraag->get_result()->fetch_assoc();
             $stmtAanvraag->close();
+            $stmtAanvraag = null;
 
             if ($aanvraagRow) {
                 $sqlShiftOntkoppel = "
@@ -90,6 +91,7 @@ try {
 
                 $aantalOntkoppeld = $stmtShiftCheck->affected_rows;
                 $stmtShiftCheck->close();
+                $stmtShiftCheck = null;
 
                 //Werknemer is losgekoppeld van shift(s) op de verlofdatum; hierover informeren
                 if ($aantalOntkoppeld > 0) {

@@ -7,10 +7,41 @@ if (!isset($_SESSION["idGebruikers"]) || $_SESSION["rol"] !== "beheerder") {
     exit;
 }
 
+//Maand waarin de verwijderde shift stond, zodat je na het verwijderen in dezelfde maand blijft
+$redirectMaand = "";
+
 try {
     if (isset($_GET["id"])) {
         $shiftId =(int)$_GET["id"];
         $idBedrijven = (int)$_SESSION["idBedrijven"];
+
+        //Eerst opzoeken in welke maand de shift valt (daarna bestaat de shift niet meer)
+        $sqlMaand = "
+            SELECT starttijd
+            FROM shifts
+            WHERE idShifts = ?
+            AND idBedrijven = ?
+        ";
+
+        $stmtMaand = $conn->prepare($sqlMaand);
+
+        if (!$stmtMaand) {
+            throw new Exception("Maand query kon niet worden voorbereid.");
+        }
+
+        $stmtMaand->bind_param("ii", $shiftId, $idBedrijven);
+
+        if (!$stmtMaand->execute()) {
+            throw new Exception("Maand van de shift kon niet worden opgehaald.");
+        }
+
+        $shiftRij = $stmtMaand->get_result()->fetch_assoc();
+        $stmtMaand->close();
+        $stmtMaand = null;
+
+        if ($shiftRij) {
+            $redirectMaand = date("Y-m-01", strtotime($shiftRij["starttijd"]));
+        }
 
         $sql = "
             DELETE FROM shifts
@@ -39,11 +70,19 @@ try {
 
 } finally {
 
+    if (isset($stmtMaand) && $stmtMaand instanceof mysqli_stmt) {
+        $stmtMaand->close();
+    }
+
     if (isset($stmt) && $stmt instanceof mysqli_stmt) {
         $stmt->close();
     }
 }
 
-header("Location: roosterMaken.php");
+if ($redirectMaand !== "") {
+    header("Location: roosterMaken.php?maand=" . $redirectMaand);
+} else {
+    header("Location: roosterMaken.php");
+}
 exit;
 ?>

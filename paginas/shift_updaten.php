@@ -54,6 +54,7 @@ try {
 
             $verlofConflict = $stmtVerlofCheck->get_result()->fetch_assoc();
             $stmtVerlofCheck->close();
+            $stmtVerlofCheck = null;
 
             //Shift niet wijzigen als de werknemer op deze datum al verlof heeft aangevraagd
             if ($verlofConflict) {
