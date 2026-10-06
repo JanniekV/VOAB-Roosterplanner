@@ -11,7 +11,7 @@ onthoudMijOpruimen($conn);
 
 // Basis inlogcheck
 if (!isset($_SESSION["idGebruikers"])) {
-    header("Location: /login.php");
+    header("Location: ../login.php");
     exit;
 }
 
@@ -19,7 +19,7 @@ if (!isset($_SESSION["idGebruikers"])) {
 $huidigeFile = basename($_SERVER['PHP_SELF']);
 
 if (!empty($_SESSION["moet_wachtwoord_wijzigen"]) && $huidigeFile !== 'wachtwoord_wijzigen.php') {
-    header("Location: /paginas/wachtwoord_wijzigen.php");
+    header("Location: wachtwoord_wijzigen.php");
     exit;
 }
 ?>

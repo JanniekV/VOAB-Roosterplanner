@@ -1,0 +1,8 @@
+# Gevoelige gegevens: database-inloggegevens blijven lokaal/op de server
+db.php
+paginas/db.php
+
+# Overig
+.DS_Store
+Thumbs.db
+*.log
