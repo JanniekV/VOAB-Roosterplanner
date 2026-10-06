@@ -169,6 +169,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
     $zaterdag = isset($_POST["zaterdag"]) ? 1 : 0;
     $zondag = isset($_POST["zondag"]) ? 1 : 0;
 
+    $werktBar = isset($_POST["werkt_bar"]) ? 1 : 0;
+    $werktKeuken = isset($_POST["werkt_keuken"]) ? 1 : 0;
+
     if ($werknemer_id === "") {
 
         //hashed wachtwoord en controleert of het wachtwoord voldoet aan de eisen
@@ -183,13 +186,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
             idBedrijven, gebruikersnaam, wachtwoord, rol,
             beschikbaar_maandag, beschikbaar_dinsdag, beschikbaar_woensdag,
             beschikbaar_donderdag, beschikbaar_vrijdag, beschikbaar_zaterdag,
-            beschikbaar_zondag, moet_wachtwoord_wijzigen
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
+            beschikbaar_zondag, werkt_bar, werkt_keuken, moet_wachtwoord_wijzigen
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
 
         $stmt = $conn->prepare($sql);
 
         $stmt->bind_param(
-            "isssiiiiiii",
+            "isssiiiiiiiii",
             $idBedrijven,
             $gebruikersnaam,
             $hashedPassword,
@@ -200,7 +203,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
             $donderdag,
             $vrijdag,
             $zaterdag,
-            $zondag
+            $zondag,
+            $werktBar,
+            $werktKeuken
         );
     } else {
 
@@ -214,14 +219,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
                     beschikbaar_donderdag = ?,
                     beschikbaar_vrijdag = ?,
                     beschikbaar_zaterdag = ?,
-                    beschikbaar_zondag = ?
+                    beschikbaar_zondag = ?,
+                    werkt_bar = ?,
+                    werkt_keuken = ?
                 WHERE idGebruikers = ?
                 AND idBedrijven = ?";
 
         $stmt = $conn->prepare($sql);
 
         $stmt->bind_param(
-            "ssiiiiiiiii",
+            "ssiiiiiiiiiii",
             $gebruikersnaam,
             $rol,
             $maandag,
@@ -231,6 +238,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_werknemer"])) 
             $vrijdag,
             $zaterdag,
             $zondag,
+            $werktBar,
+            $werktKeuken,
             $werknemer_id,
             $idBedrijven
         );
@@ -406,7 +415,9 @@ try {
                                     data-donderdag="<?php echo $werknemer['beschikbaar_donderdag']; ?>"
                                     data-vrijdag="<?php echo $werknemer['beschikbaar_vrijdag']; ?>"
                                     data-zaterdag="<?php echo $werknemer['beschikbaar_zaterdag']; ?>"
-                                    data-zondag="<?php echo $werknemer['beschikbaar_zondag']; ?>">
+                                    data-zondag="<?php echo $werknemer['beschikbaar_zondag']; ?>"
+                                    data-werkt-bar="<?php echo (int)$werknemer['werkt_bar']; ?>"
+                                    data-werkt-keuken="<?php echo (int)$werknemer['werkt_keuken']; ?>">
                                     Bewerken
                                 </button>
                                 <button
@@ -462,6 +473,12 @@ try {
                     <label><input type="checkbox" name="vrijdag" id="vrijdag"> Vrijdag</label>
                     <label><input type="checkbox" name="zaterdag" id="zaterdag"> Zaterdag</label>
                     <label><input type="checkbox" name="zondag" id="zondag"> Zondag</label>
+                </div>
+
+                <label>Werkt bij:</label>
+                <div class="checkbox-groep">
+                    <label><input type="checkbox" name="werkt_bar" id="werkt_bar"> Bar</label>
+                    <label><input type="checkbox" name="werkt_keuken" id="werkt_keuken"> Keuken</label>
                 </div>
 
                 <div class="modal-actions">
@@ -553,6 +570,9 @@ try {
 
         function openModal() {
 
+            // Leeg het formulier, zodat gegevens van een eerder bewerkte werknemer niet blijven staan
+            document.querySelector("#werknemerModal form").reset();
+
             document.getElementById("werknemerModal").style.display = "block";
 
             document.getElementById("werknemer_id").value = "";
@@ -622,6 +642,12 @@ try {
 
             document.getElementById("zondag").checked =
                 button.dataset.zondag == "1";
+
+            document.getElementById("werkt_bar").checked =
+                button.dataset.werktBar == "1";
+
+            document.getElementById("werkt_keuken").checked =
+                button.dataset.werktKeuken == "1";
 
             document.getElementById("deleteGebruikerButton").style.display = "inline-block";
 
