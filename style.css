@@ -161,6 +161,59 @@ a:hover {
     font-weight: bold;
 }
 
+/* Slepen van bladwijzers (alleen zichtbaar voor de beheerder) */
+.bladwijzer-lijst.sorteerbaar li {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.bladwijzer-lijst.sorteerbaar li .bladwijzer-item {
+    flex: 1;
+    min-width: 0;
+}
+
+.sleep-handvat {
+    background: transparent;
+    color: #777;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.sleep-handvat:hover {
+    background: var(--kleur-button-secondary);
+    color: var(--kleur-black);
+}
+
+.bladwijzer-lijst.is-slepend li {
+    transition: transform 0.15s ease;
+}
+
+.bladwijzer-lijst li.wordt-gesleept {
+    position: relative;
+    z-index: 5;
+    transition: none;
+    border-radius: 8px;
+    background: var(--kleur-white);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.bladwijzer-lijst li.wordt-gesleept .sleep-handvat {
+    cursor: grabbing;
+}
+
+.sleep-hint {
+    margin: 12px 0 0;
+    font-size: 0.85em;
+    color: #666;
+}
+
 .richtlijnen-inhoud {
     background: var(--kleur-white);
     border-radius: 12px;
