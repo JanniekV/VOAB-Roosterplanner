@@ -522,6 +522,11 @@ input:not([type="checkbox"]):not([type="radio"]) {
     margin-bottom: 8px;
 }
 
+/* De dagnaam is alleen op mobiel zichtbaar; op desktop staat de dag al boven de kolommen */
+.day-name {
+    display: none;
+}
+
 .shift-item {
     width: 100%;
     display: block;
@@ -1153,6 +1158,18 @@ body.modal-open {
 
     .calendar-cell.empty {
         display: none;
+    }
+
+    .day-number {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .day-name {
+        display: inline;
+        order: -1;
+        text-transform: capitalize;
     }
 
     .shift-item {

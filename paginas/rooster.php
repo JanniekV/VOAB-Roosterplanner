@@ -94,6 +94,9 @@ try {
 //Kalender gegevens
 $eersteWeekdag = (int)$maandStart->format("N");
 $aantalDagen = (int)$maandStart->format("t");
+
+//Nederlandse dagnamen, zodat dit niet afhankelijk is van de taalinstelling van de server
+$dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 5 => "Vrijdag", 6 => "Zaterdag", 7 => "Zondag"];
 ?>
 
 <!DOCTYPE html>
@@ -145,7 +148,10 @@ $aantalDagen = (int)$maandStart->format("t");
                 $isVandaag = ($datum === date("Y-m-d"));
                 ?>
                 <div class="calendar-cell <?php echo $isVandaag ? 'today' : ''; ?>">
-                    <div class="day-number"><?php echo $dag; ?></div>
+                    <div class="day-number">
+                        <span class="day-nr"><?php echo $dag; ?> - </span>
+                        <span class="day-name"><?php echo $dagnamen[(int)date("N", strtotime($datum))]; ?></span>
+                    </div>
 
                     <!-- voor elke shift wordt er een nieuw blokje gemaakt -->
                     <?php if (!empty($shiftsPerDag[$datum])): ?>
