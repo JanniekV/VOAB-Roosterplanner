@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS gebruikers (
     beschikbaar_vrijdag TINYINT(1) NOT NULL DEFAULT 0,
     beschikbaar_zaterdag TINYINT(1) NOT NULL DEFAULT 0,
     beschikbaar_zondag TINYINT(1) NOT NULL DEFAULT 0,
+    werkt_bar TINYINT(1) NOT NULL DEFAULT 0,
+    werkt_keuken TINYINT(1) NOT NULL DEFAULT 0,
     moet_wachtwoord_wijzigen TINYINT(1) NOT NULL DEFAULT 0,
     UNIQUE KEY uq_gebruikersnaam (gebruikersnaam),
     INDEX idx_gebruikers_bedrijf (idBedrijven)

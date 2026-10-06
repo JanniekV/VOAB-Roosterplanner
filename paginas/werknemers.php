@@ -271,6 +271,26 @@ function dagenTekst(array $row): string
     return !empty($dagen) ? implode(", ", $dagen) : "Nog geen dagen gekozen";
 }
 
+function werkplekTekst(array $row): string
+{
+    $bar = !empty($row["werkt_bar"]);
+    $keuken = !empty($row["werkt_keuken"]);
+
+    if ($bar && $keuken) {
+        return "Bar & Keuken";
+    }
+
+    if ($bar) {
+        return "Bar";
+    }
+
+    if ($keuken) {
+        return "Keuken";
+    }
+
+    return "Nog niet ingesteld";
+}
+
 // alle bestaande werknemers ophalen
 $sql = "SELECT g.*,
 (
@@ -348,6 +368,7 @@ try {
                         <th>Gebruikersnaam</th>
                         <th>Rol</th>
                         <th>Beschikbaar op</th>
+                        <th>Werkt bij</th>
                         <th>Acties</th>
                     </tr>
                 </thead>
@@ -362,6 +383,10 @@ try {
 
                             <td>
                                 <?php echo htmlspecialchars(dagenTekst($werknemer)); ?>
+                            </td>
+
+                            <td>
+                                <?php echo htmlspecialchars(werkplekTekst($werknemer)); ?>
                             </td>
 
                             <td>

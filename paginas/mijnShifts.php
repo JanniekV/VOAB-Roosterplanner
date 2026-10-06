@@ -39,6 +39,8 @@ try {
         $vrijdag = isset($_POST["vrijdag"]) ? 1 : 0;
         $zaterdag = isset($_POST["zaterdag"]) ? 1 : 0;
         $zondag = isset($_POST["zondag"]) ? 1 : 0;
+        $werktBar = isset($_POST["werkt_bar"]) ? 1 : 0;
+        $werktKeuken = isset($_POST["werkt_keuken"]) ? 1 : 0;
 
         $sqlUpdate = "
             UPDATE gebruikers
@@ -49,7 +51,9 @@ try {
                 beschikbaar_donderdag = ?,
                 beschikbaar_vrijdag = ?,
                 beschikbaar_zaterdag = ?,
-                beschikbaar_zondag = ?
+                beschikbaar_zondag = ?,
+                werkt_bar = ?,
+                werkt_keuken = ?
             WHERE idGebruikers = ?
         ";
 
@@ -60,7 +64,7 @@ try {
         }
 
         $stmtUpdate->bind_param(
-            "siiiiiiii",
+            "siiiiiiiiii",
             $gebruikersnaam,
             $maandag,
             $dinsdag,
@@ -69,6 +73,8 @@ try {
             $vrijdag,
             $zaterdag,
             $zondag,
+            $werktBar,
+            $werktKeuken,
             $idGebruikers
         );
 
@@ -195,6 +201,12 @@ try {
                         <label><input type="checkbox" name="vrijdag" <?php echo !empty($gebruiker["beschikbaar_vrijdag"]) ? "checked" : ""; ?>> Vrijdag</label>
                         <label><input type="checkbox" name="zaterdag" <?php echo !empty($gebruiker["beschikbaar_zaterdag"]) ? "checked" : ""; ?>> Zaterdag</label>
                         <label><input type="checkbox" name="zondag" <?php echo !empty($gebruiker["beschikbaar_zondag"]) ? "checked" : ""; ?>> Zondag</label>
+                    </div>
+
+                    <label>Ik werk bij:</label>
+                    <div class="checkbox-groep">
+                        <label><input type="checkbox" name="werkt_bar" <?php echo !empty($gebruiker["werkt_bar"]) ? "checked" : ""; ?>> Bar</label>
+                        <label><input type="checkbox" name="werkt_keuken" <?php echo !empty($gebruiker["werkt_keuken"]) ? "checked" : ""; ?>> Keuken</label>
                     </div>
 
                     <div class="modal-actions">
