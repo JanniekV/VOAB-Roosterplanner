@@ -68,6 +68,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_richtlijn"]) &
     try {
         $titel = trim($_POST["titel"] ?? "");
         $inhoud = trim($_POST["inhoud"] ?? "");
+        $kanBewerken = isset($_POST["bewerkbaar_door_gebruikers"]) ? 1 : 0;
 
         //Een nieuwe bladwijzer komt automatisch onderaan; daarna kan de beheerder hem slepen
         $sql = "
@@ -76,9 +77,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_richtlijn"]) &
                 idBedrijven,
                 titel,
                 inhoud,
+                bewerkbaar_door_gebruikers,
                 volgorde
             )
             SELECT
+                ?,
                 ?,
                 ?,
                 ?,
@@ -93,7 +96,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_richtlijn"]) &
             throw new Exception("Insert query kon niet worden voorbereid.");
         }
 
-        $stmt->bind_param("issi", $idBedrijven, $titel, $inhoud, $idBedrijven);
+        $stmt->bind_param("issii", $idBedrijven, $titel, $inhoud, $kanBewerken, $idBedrijven);
 
         if (!$stmt->execute()) {
             throw new Exception("Bladwijzer kon niet worden opgeslagen.");
@@ -125,12 +128,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn"]) &
         $richtlijnId = (int)($_POST["richtlijn_id"] ?? 0);
         $titel = trim($_POST["titel"] ?? "");
         $inhoud = trim($_POST["inhoud"] ?? "");
+        $kanBewerken = isset($_POST["bewerkbaar_door_gebruikers"]) ? 1 : 0;
 
         $sql = "
             UPDATE richtlijnen
             SET
                 titel = ?,
-                inhoud = ?
+                inhoud = ?,
+                bewerkbaar_door_gebruikers = ?
             WHERE idRichtlijnen = ?
             AND idBedrijven = ?
         ";
@@ -141,7 +146,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn"]) &
             throw new Exception("Update query kon niet worden voorbereid.");
         }
 
-        $stmt->bind_param("ssii", $titel, $inhoud, $richtlijnId, $idBedrijven);
+        $stmt->bind_param("ssiii", $titel, $inhoud, $kanBewerken, $richtlijnId, $idBedrijven);
 
         if (!$stmt->execute()) {
             throw new Exception("Bladwijzer kon niet worden bijgewerkt.");
@@ -157,6 +162,83 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn"]) &
         error_log("Richtlijn bewerken fout: " . $e->getMessage());
 
     } finally {
+
+        if (isset($stmt) && $stmt instanceof mysqli_stmt) {
+            $stmt->close();
+        }
+    }
+}
+
+//Alleen de tekst van een bladwijzer bewerken (door gebruikers, mits de beheerder dat heeft toegestaan)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn_inhoud"])) {
+
+    $richtlijnId = (int)($_POST["richtlijn_id"] ?? 0);
+    $terugParameters = "?id=" . $richtlijnId;
+
+    try {
+        $inhoud = trim($_POST["inhoud"] ?? "");
+
+        //De server controleert zelf of dit mag; de knop in de pagina is alleen voor het gemak
+        $sqlCheck = "
+            SELECT bewerkbaar_door_gebruikers
+            FROM richtlijnen
+            WHERE idRichtlijnen = ?
+            AND idBedrijven = ?
+        ";
+
+        $stmtCheck = $conn->prepare($sqlCheck);
+
+        if (!$stmtCheck) {
+            throw new Exception("Controle query kon niet worden voorbereid.");
+        }
+
+        $stmtCheck->bind_param("ii", $richtlijnId, $idBedrijven);
+
+        if (!$stmtCheck->execute()) {
+            throw new Exception("Controle kon niet worden uitgevoerd.");
+        }
+
+        $richtlijnRij = $stmtCheck->get_result()->fetch_assoc();
+
+        $magBewerken = $richtlijnRij && ($rol === "beheerder" || (int)$richtlijnRij["bewerkbaar_door_gebruikers"] === 1);
+
+        if (!$magBewerken) {
+            $terugParameters .= "&fout=niet_bewerkbaar";
+        } else {
+            $sql = "
+                UPDATE richtlijnen
+                SET inhoud = ?
+                WHERE idRichtlijnen = ?
+                AND idBedrijven = ?
+            ";
+
+            $stmt = $conn->prepare($sql);
+
+            if (!$stmt) {
+                throw new Exception("Update query kon niet worden voorbereid.");
+            }
+
+            $stmt->bind_param("sii", $inhoud, $richtlijnId, $idBedrijven);
+
+            if (!$stmt->execute()) {
+                throw new Exception("Bladwijzer kon niet worden bijgewerkt.");
+            }
+        }
+
+        header("Location: richtlijnen.php" . $terugParameters);
+        exit;
+
+    } catch (Exception $e) {
+
+        $melding = "Er is een fout opgetreden bij het opslaan van de bladwijzer.";
+
+        error_log("Richtlijn inhoud bewerken fout: " . $e->getMessage());
+
+    } finally {
+
+        if (isset($stmtCheck) && $stmtCheck instanceof mysqli_stmt) {
+            $stmtCheck->close();
+        }
 
         if (isset($stmt) && $stmt instanceof mysqli_stmt) {
             $stmt->close();
@@ -269,7 +351,8 @@ if ($geselecteerdId > 0) {
                 idRichtlijnen,
                 titel,
                 inhoud,
-                volgorde
+                volgorde,
+                bewerkbaar_door_gebruikers
             FROM richtlijnen
             WHERE idRichtlijnen = ?
             AND idBedrijven = ?
@@ -301,6 +384,11 @@ if ($geselecteerdId > 0) {
             $stmt->close();
         }
     }
+}
+
+//Melding als de beheerder het bewerken inmiddels heeft uitgezet
+if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
+    $melding = "Deze bladwijzer kan niet (meer) worden bewerkt.";
 }
 ?>
 
@@ -362,7 +450,12 @@ if ($geselecteerdId > 0) {
             <section class="richtlijnen-inhoud">
                 <?php if ($geselecteerdeRichtlijn): ?>
                     <div class="richtlijnen-inhoud-header">
-                        <h2><?php echo htmlspecialchars($geselecteerdeRichtlijn['titel']); ?></h2>
+                        <h2>
+                            <?php echo htmlspecialchars($geselecteerdeRichtlijn['titel']); ?>
+                            <?php if ($rol === "beheerder" && !empty($geselecteerdeRichtlijn['bewerkbaar_door_gebruikers'])): ?>
+                                <span class="bewerkbaar-badge">Bewerkbaar door gebruikers</span>
+                            <?php endif; ?>
+                        </h2>
 
                         <?php if ($rol === "beheerder"): ?>
                             <div class="richtlijnen-acties">
@@ -372,6 +465,7 @@ if ($geselecteerdId > 0) {
                                     data-id="<?php echo $geselecteerdeRichtlijn['idRichtlijnen']; ?>"
                                     data-titel="<?php echo htmlspecialchars($geselecteerdeRichtlijn['titel'], ENT_QUOTES); ?>"
                                     data-inhoud="<?php echo htmlspecialchars($geselecteerdeRichtlijn['inhoud'] ?? '', ENT_QUOTES); ?>"
+                                    data-bewerkbaar="<?php echo !empty($geselecteerdeRichtlijn['bewerkbaar_door_gebruikers']) ? '1' : '0'; ?>"
                                     onclick="openBewerkModal(this)">
                                     Bewerken
                                 </button>
@@ -381,6 +475,12 @@ if ($geselecteerdId > 0) {
                                     class="delete-button"
                                     onclick="openVerwijderModal(<?php echo $geselecteerdeRichtlijn['idRichtlijnen']; ?>)">
                                     Verwijderen
+                                </button>
+                            </div>
+                        <?php elseif (!empty($geselecteerdeRichtlijn['bewerkbaar_door_gebruikers'])): ?>
+                            <div class="richtlijnen-acties">
+                                <button type="button" class="secondary-button" onclick="openGebruikerBewerkModal()">
+                                    Bewerken
                                 </button>
                             </div>
                         <?php endif; ?>
@@ -413,6 +513,10 @@ if ($geselecteerdId > 0) {
                     <label for="nieuwe_inhoud">Inhoud</label>
                     <textarea name="inhoud" id="nieuwe_inhoud" rows="10"></textarea>
 
+                    <div class="checkbox-groep checkbox-groep-een">
+                        <label><input type="checkbox" name="bewerkbaar_door_gebruikers" id="nieuwe_bewerkbaar"> Gebruikers mogen deze bladwijzer bewerken</label>
+                    </div>
+
                     <div class="modal-actions">
                         <button type="button" class="secondary-button" onclick="sluitNieuweModal()">Annuleren</button>
                         <button type="submit" class="primary-button">Opslaan</button>
@@ -434,6 +538,10 @@ if ($geselecteerdId > 0) {
 
                     <label for="bewerk_inhoud">Inhoud</label>
                     <textarea name="inhoud" id="bewerk_inhoud" rows="10"></textarea>
+
+                    <div class="checkbox-groep checkbox-groep-een">
+                        <label><input type="checkbox" name="bewerkbaar_door_gebruikers" id="bewerk_bewerkbaar"> Gebruikers mogen deze bladwijzer bewerken</label>
+                    </div>
 
                     <div class="modal-actions">
                         <button type="button" class="secondary-button" onclick="sluitBewerkModal()">Annuleren</button>
@@ -463,6 +571,7 @@ if ($geselecteerdId > 0) {
 
         <script>
             function openNieuweModal() {
+                document.querySelector("#nieuweRichtlijnModal form").reset();
                 document.getElementById("nieuweRichtlijnModal").style.display = "block";
             }
 
@@ -474,6 +583,7 @@ if ($geselecteerdId > 0) {
                 document.getElementById("bewerk_richtlijn_id").value = button.dataset.id;
                 document.getElementById("bewerk_titel").value = button.dataset.titel || "";
                 document.getElementById("bewerk_inhoud").value = button.dataset.inhoud || "";
+                document.getElementById("bewerk_bewerkbaar").checked = button.dataset.bewerkbaar === "1";
                 document.getElementById("bewerkRichtlijnModal").style.display = "block";
             }
 
@@ -630,6 +740,46 @@ if ($geselecteerdId > 0) {
                 document.addEventListener("pointerup", function (e) { stopSleep(e, false); });
                 document.addEventListener("pointercancel", function (e) { stopSleep(e, true); });
             })();
+        </script>
+
+    <?php endif; ?>
+
+    <?php if ($rol !== "beheerder" && $geselecteerdeRichtlijn && !empty($geselecteerdeRichtlijn['bewerkbaar_door_gebruikers'])): ?>
+
+        <div id="gebruikerBewerkModal" class="modal">
+            <div class="modal-content">
+                <h3>Bladwijzer bewerken</h3>
+                <p><strong><?php echo htmlspecialchars($geselecteerdeRichtlijn['titel']); ?></strong></p>
+
+                <form method="post">
+                    <input type="hidden" name="bewerk_richtlijn_inhoud" value="1">
+                    <input type="hidden" name="richtlijn_id" value="<?php echo (int)$geselecteerdeRichtlijn['idRichtlijnen']; ?>">
+
+                    <label for="gebruiker_inhoud">Inhoud</label>
+                    <textarea name="inhoud" id="gebruiker_inhoud" rows="10"><?php echo htmlspecialchars($geselecteerdeRichtlijn['inhoud'] ?? ''); ?></textarea>
+
+                    <div class="modal-actions">
+                        <button type="button" class="secondary-button" onclick="sluitGebruikerBewerkModal()">Annuleren</button>
+                        <button type="submit" class="primary-button">Opslaan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            function openGebruikerBewerkModal() {
+                document.getElementById("gebruikerBewerkModal").style.display = "block";
+            }
+
+            function sluitGebruikerBewerkModal() {
+                document.getElementById("gebruikerBewerkModal").style.display = "none";
+            }
+
+            window.onclick = function(event) {
+                if (event.target === document.getElementById("gebruikerBewerkModal")) {
+                    sluitGebruikerBewerkModal();
+                }
+            }
         </script>
 
     <?php endif; ?>

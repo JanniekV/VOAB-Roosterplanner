@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS richtlijnen (
     titel VARCHAR(255) NOT NULL,
     inhoud TEXT NULL,
     volgorde INT NOT NULL DEFAULT 0,
+    bewerkbaar_door_gebruikers TINYINT(1) NOT NULL DEFAULT 0,
     aangemaakt_op TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_richtlijnen_bedrijf (idBedrijven)
 );
