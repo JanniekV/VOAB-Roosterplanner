@@ -580,6 +580,73 @@ input:not([type="checkbox"]):not([type="radio"]) {
     display: none;
 }
 
+/* Opmerking bij een hele dag: grijs vakje bovenaan de dag */
+.dag-opmerking {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 8px;
+    background: #e3e3e3;
+    color: #333;
+    font-family: inherit;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+button.dag-opmerking {
+    cursor: pointer;
+}
+
+button.dag-opmerking:hover {
+    background: #d2d2d2;
+}
+
+/* Alleen voor de beheerder: kleine knop om een opmerking toe te voegen */
+.dag-opmerking-toevoegen {
+    display: block;
+    margin-bottom: 8px;
+    padding: 2px 8px;
+    border: 1px dashed #bbb;
+    border-radius: 8px;
+    background: transparent;
+    color: #666;
+    font-size: 0.75rem;
+    opacity: 0.45;
+    cursor: pointer;
+}
+
+.calendar-cell:hover .dag-opmerking-toevoegen,
+.dag-opmerking-toevoegen:focus {
+    opacity: 1;
+}
+
+.dag-opmerking-toevoegen:hover {
+    background: #f0f0f0;
+}
+
+/* Op touchschermen bestaat "hover" niet, dus de knop altijd goed zichtbaar */
+@media (hover: none) {
+    .dag-opmerking-toevoegen {
+        opacity: 1;
+    }
+}
+
+.opmerking-datum {
+    margin-top: 0;
+    font-weight: bold;
+}
+
+.opmerking-hint {
+    display: block;
+    margin-top: 6px;
+    color: #666;
+}
+
 .shift-item {
     width: 100%;
     display: block;

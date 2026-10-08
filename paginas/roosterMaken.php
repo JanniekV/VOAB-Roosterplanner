@@ -9,6 +9,98 @@ if (!isset($_SESSION["idGebruikers"]) || $_SESSION["rol"] !== "beheerder") {
 
 $idBedrijven = (int)$_SESSION["idBedrijven"];
 
+//Opmerking bij een hele dag opslaan of verwijderen
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["dag_opmerking_opslaan"])) {
+
+    $opmerkingDatum = $_POST["datum"] ?? "";
+    $opmerkingTekst = mb_substr(trim($_POST["tekst"] ?? ""), 0, 500);
+    $idBeheerder = (int)$_SESSION["idGebruikers"];
+
+    //Alleen een geldige datum (JJJJ-MM-DD) accepteren
+    $datumObject = DateTime::createFromFormat("Y-m-d", $opmerkingDatum);
+
+    if (!$datumObject || $datumObject->format("Y-m-d") !== $opmerkingDatum) {
+        header("Location: roosterMaken.php");
+        exit;
+    }
+
+    $terugNaarMaand = $datumObject->format("Y-m-01");
+    $opmerkingFout = false;
+
+    try {
+        if ($opmerkingTekst === "") {
+            //Lege opmerking = opmerking verwijderen
+            $sqlOpmerking = "
+                DELETE FROM dagopmerkingen
+                WHERE idBedrijven = ?
+                AND datum = ?
+            ";
+
+            $stmtOpmerking = $conn->prepare($sqlOpmerking);
+
+            if (!$stmtOpmerking) {
+                throw new Exception("Delete query kon niet worden voorbereid.");
+            }
+
+            $stmtOpmerking->bind_param("is", $idBedrijven, $opmerkingDatum);
+        } else {
+            //Nieuwe opmerking toevoegen, of de bestaande van die dag bijwerken
+            $sqlOpmerking = "
+                INSERT INTO dagopmerkingen
+                (
+                    idBedrijven,
+                    datum,
+                    tekst,
+                    aangepast_door
+                )
+                VALUES
+                (
+                    ?,
+                    ?,
+                    ?,
+                    ?
+                )
+                ON DUPLICATE KEY UPDATE
+                    tekst = ?,
+                    aangepast_door = ?
+            ";
+
+            $stmtOpmerking = $conn->prepare($sqlOpmerking);
+
+            if (!$stmtOpmerking) {
+                throw new Exception("Insert query kon niet worden voorbereid.");
+            }
+
+            $stmtOpmerking->bind_param(
+                "issisi",
+                $idBedrijven,
+                $opmerkingDatum,
+                $opmerkingTekst,
+                $idBeheerder,
+                $opmerkingTekst,
+                $idBeheerder
+            );
+        }
+
+        if (!$stmtOpmerking->execute()) {
+            throw new Exception("Opmerking kon niet worden opgeslagen.");
+        }
+    } catch (Exception $e) {
+
+        $opmerkingFout = true;
+
+        error_log("Dagopmerking opslaan fout: " . $e->getMessage());
+    } finally {
+
+        if (isset($stmtOpmerking) && $stmtOpmerking instanceof mysqli_stmt) {
+            $stmtOpmerking->close();
+        }
+    }
+
+    header("Location: roosterMaken.php?maand=" . $terugNaarMaand . ($opmerkingFout ? "&fout=opmerking" : ""));
+    exit;
+}
+
 // Geselecteerde maand bepalen
 $maandParam = $_GET["maand"] ?? date("Y-m-01");
 $maandStart = DateTime::createFromFormat("Y-m-d", substr($maandParam, 0, 10));
@@ -124,13 +216,56 @@ try {
     }
 }
 
+//Opmerkingen bij hele dagen ophalen (apart, zodat het rooster ook werkt als dit mislukt)
+$opmerkingenPerDag = [];
+
+try {
+    $opmerkingVan = $maandStart->format("Y-m-01");
+    $opmerkingTot = $maandStart->format("Y-m-t");
+
+    $sqlOpmerkingen = "
+        SELECT
+            datum,
+            tekst
+        FROM dagopmerkingen
+        WHERE idBedrijven = ?
+        AND datum BETWEEN ? AND ?
+    ";
+
+    $stmtOpmerkingen = $conn->prepare($sqlOpmerkingen);
+
+    if (!$stmtOpmerkingen) {
+        throw new Exception("Opmerkingen query kon niet worden voorbereid.");
+    }
+
+    $stmtOpmerkingen->bind_param("iss", $idBedrijven, $opmerkingVan, $opmerkingTot);
+
+    if (!$stmtOpmerkingen->execute()) {
+        throw new Exception("Opmerkingen konden niet worden opgehaald.");
+    }
+
+    $resultOpmerkingen = $stmtOpmerkingen->get_result();
+
+    while ($opmerkingRij = $resultOpmerkingen->fetch_assoc()) {
+        $opmerkingenPerDag[$opmerkingRij["datum"]] = $opmerkingRij["tekst"];
+    }
+} catch (Exception $e) {
+
+    error_log("Dagopmerkingen ophalen fout: " . $e->getMessage());
+} finally {
+
+    if (isset($stmtOpmerkingen) && $stmtOpmerkingen instanceof mysqli_stmt) {
+        $stmtOpmerkingen->close();
+    }
+}
+
 //Kalendergegevens
 $eersteWeekdag = (int)$maandStart->format("N");
 
 $aantalDagen = (int)$maandStart->format("t");
 
 //Nederlandse dagnamen, zodat dit niet afhankelijk is van de taalinstelling van de server
-$dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 5 => "Vrijdag", 6 => "Zaterdag", 7 => "Zondag"];
+$dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 5 => "vrijdag", 6 => "zaterdag", 7 => "zondag"];
 ?>
 
 <!DOCTYPE html>
@@ -155,6 +290,10 @@ $dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 
                 Nieuwe shift toevoegen
             </button>
         </div>
+
+        <?php if (($_GET['fout'] ?? '') === 'opmerking'): ?>
+            <p class="error">De opmerking kon niet worden opgeslagen. Controleer of de database is bijgewerkt (tabel dagopmerkingen).</p>
+        <?php endif; ?>
 
         <?php if (($_GET['conflict'] ?? '') === 'verlof'): ?>
             <p class="error">
@@ -197,9 +336,32 @@ $dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 
                 ?>
                 <div class="calendar-cell <?php echo $isVandaag ? 'today' : ''; ?>">
                     <div class="day-number">
-                        <span class="day-nr"><?php echo $dag; ?> - </span>
+                        <span class="day-nr"><?php echo $dag; ?></span>
                         <span class="day-name"><?php echo $dagnamen[(int)date("N", strtotime($datum))]; ?></span>
                     </div>
+
+                    <?php
+                        $dagOpmerking = $opmerkingenPerDag[$datum] ?? "";
+                        $dagLabel = $dagnamen[(int)date("N", strtotime($datum))] . " " . date("d-m-Y", strtotime($datum));
+                    ?>
+                    <?php if ($dagOpmerking !== ""): ?>
+                        <button
+                            type="button"
+                            class="dag-opmerking"
+                            title="Klik om de opmerking te wijzigen"
+                            data-datum="<?php echo $datum; ?>"
+                            data-label="<?php echo htmlspecialchars($dagLabel, ENT_QUOTES); ?>"
+                            data-tekst="<?php echo htmlspecialchars($dagOpmerking, ENT_QUOTES); ?>"
+                            onclick="openOpmerkingModal(this)"><?php echo nl2br(htmlspecialchars($dagOpmerking)); ?></button>
+                    <?php else: ?>
+                        <button
+                            type="button"
+                            class="dag-opmerking-toevoegen"
+                            data-datum="<?php echo $datum; ?>"
+                            data-label="<?php echo htmlspecialchars($dagLabel, ENT_QUOTES); ?>"
+                            data-tekst=""
+                            onclick="openOpmerkingModal(this)">+ Opmerking</button>
+                    <?php endif; ?>
 
                     <?php if (!empty($shiftsPerDag[$datum])): ?>
                         <?php foreach ($shiftsPerDag[$datum] as $shift): ?>
@@ -309,7 +471,52 @@ $dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 
         </div>
     </div>
 
+    <div id="opmerkingModal" class="modal">
+        <div class="modal-content">
+            <h3>Opmerking bij dag</h3>
+            <p id="opmerkingDatumLabel" class="opmerking-datum"></p>
+
+            <form method="post" action="roosterMaken.php" id="opmerkingForm">
+                <input type="hidden" name="dag_opmerking_opslaan" value="1">
+                <input type="hidden" name="datum" id="opmerking_datum">
+
+                <label for="opmerking_tekst">Opmerking</label>
+                <textarea name="tekst" id="opmerking_tekst" rows="4" maxlength="500"></textarea>
+                <small class="opmerking-hint">Deze opmerking staat als grijs vakje bovenaan de dag, ook voor werknemers.</small>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" onclick="sluitOpmerkingModal()">Annuleren</button>
+                    <button type="button" class="delete-button" id="opmerkingVerwijderKnop" onclick="verwijderOpmerking()">Verwijderen</button>
+                    <button type="submit" class="primary-button">Opslaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
+        function openOpmerkingModal(knop) {
+            document.getElementById("opmerking_datum").value = knop.dataset.datum;
+            document.getElementById("opmerking_tekst").value = knop.dataset.tekst || "";
+            document.getElementById("opmerkingDatumLabel").textContent = knop.dataset.label || "";
+
+            //Verwijderen kan alleen als er al een opmerking is
+            document.getElementById("opmerkingVerwijderKnop").style.display =
+                knop.dataset.tekst ? "inline-block" : "none";
+
+            document.getElementById("opmerkingModal").style.display = "block";
+            document.getElementById("opmerking_tekst").focus();
+        }
+
+        function sluitOpmerkingModal() {
+            document.getElementById("opmerkingModal").style.display = "none";
+        }
+
+        function verwijderOpmerking() {
+            //Een lege opmerking opslaan = de opmerking verwijderen
+            document.getElementById("opmerking_tekst").value = "";
+            document.getElementById("opmerkingForm").submit();
+        }
+
         function openCreateModal() {
             document.getElementById("modalTitle").textContent = "Nieuwe shift toevoegen";
             document.getElementById("shiftForm").action = "shift_opslaan.php";
@@ -348,6 +555,10 @@ $dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 
 
             if (event.target === shiftModal) {
                 sluitModal();
+            }
+
+            if (event.target === document.getElementById("opmerkingModal")) {
+                sluitOpmerkingModal();
             }
 
             if (event.target === deleteModal) {

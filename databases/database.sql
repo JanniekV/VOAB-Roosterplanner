@@ -139,6 +139,20 @@ CREATE TABLE IF NOT EXISTS richtlijnen (
 
 
 -- ------------------------------------------------------------
+-- Opmerkingen bij een hele dag (grijs vakje bovenaan de dag in het rooster)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dagopmerkingen (
+    idDagopmerkingen INT AUTO_INCREMENT PRIMARY KEY,
+    idBedrijven INT NOT NULL,
+    datum DATE NOT NULL,
+    tekst TEXT NOT NULL,
+    aangepast_door INT NULL,
+    aangepast_op TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_dagopmerking (idBedrijven, datum)
+);
+
+
+-- ------------------------------------------------------------
 -- Remember-me tokens ("Onthoud mij" bij het inloggen)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS remember_tokens (

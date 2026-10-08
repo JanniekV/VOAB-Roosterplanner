@@ -91,12 +91,56 @@ try {
     }
 }
 
+//Opmerkingen bij hele dagen ophalen (apart, zodat het rooster ook werkt als dit mislukt)
+$opmerkingenPerDag = [];
+
+try {
+    $idBedrijven = (int)$_SESSION["idBedrijven"];
+    $opmerkingVan = $maandStart->format("Y-m-01");
+    $opmerkingTot = $maandStart->format("Y-m-t");
+
+    $sqlOpmerkingen = "
+        SELECT
+            datum,
+            tekst
+        FROM dagopmerkingen
+        WHERE idBedrijven = ?
+        AND datum BETWEEN ? AND ?
+    ";
+
+    $stmtOpmerkingen = $conn->prepare($sqlOpmerkingen);
+
+    if (!$stmtOpmerkingen) {
+        throw new Exception("Opmerkingen query kon niet worden voorbereid.");
+    }
+
+    $stmtOpmerkingen->bind_param("iss", $idBedrijven, $opmerkingVan, $opmerkingTot);
+
+    if (!$stmtOpmerkingen->execute()) {
+        throw new Exception("Opmerkingen konden niet worden opgehaald.");
+    }
+
+    $resultOpmerkingen = $stmtOpmerkingen->get_result();
+
+    while ($opmerkingRij = $resultOpmerkingen->fetch_assoc()) {
+        $opmerkingenPerDag[$opmerkingRij["datum"]] = $opmerkingRij["tekst"];
+    }
+} catch (Exception $e) {
+
+    error_log("Dagopmerkingen ophalen fout: " . $e->getMessage());
+} finally {
+
+    if (isset($stmtOpmerkingen) && $stmtOpmerkingen instanceof mysqli_stmt) {
+        $stmtOpmerkingen->close();
+    }
+}
+
 //Kalender gegevens
 $eersteWeekdag = (int)$maandStart->format("N");
 $aantalDagen = (int)$maandStart->format("t");
 
 //Nederlandse dagnamen, zodat dit niet afhankelijk is van de taalinstelling van de server
-$dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 5 => "Vrijdag", 6 => "Zaterdag", 7 => "Zondag"];
+$dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 5 => "vrijdag", 6 => "zaterdag", 7 => "zondag"];
 ?>
 
 <!DOCTYPE html>
@@ -149,9 +193,13 @@ $dagnamen = [1 => "Maandag", 2 => "Dinsdag", 3 => "Woensdag", 4 => "Donderdag", 
                 ?>
                 <div class="calendar-cell <?php echo $isVandaag ? 'today' : ''; ?>">
                     <div class="day-number">
-                        <span class="day-nr"><?php echo $dag; ?> - </span>
+                        <span class="day-nr"><?php echo $dag; ?></span>
                         <span class="day-name"><?php echo $dagnamen[(int)date("N", strtotime($datum))]; ?></span>
                     </div>
+
+                    <?php if (!empty($opmerkingenPerDag[$datum])): ?>
+                        <div class="dag-opmerking"><?php echo nl2br(htmlspecialchars($opmerkingenPerDag[$datum])); ?></div>
+                    <?php endif; ?>
 
                     <!-- voor elke shift wordt er een nieuw blokje gemaakt -->
                     <?php if (!empty($shiftsPerDag[$datum])): ?>
