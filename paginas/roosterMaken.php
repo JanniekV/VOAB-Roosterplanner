@@ -280,6 +280,7 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Roosterplanner</title>
     <link rel="stylesheet" href="../style.css">
+    <?php include __DIR__ . '/../includes/favicon.php'; ?>
 </head>
 
 <body>

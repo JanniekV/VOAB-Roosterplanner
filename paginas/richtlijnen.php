@@ -400,6 +400,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Regels en richtlijnen</title>
     <link rel="stylesheet" href="../style.css">
+    <?php include __DIR__ . '/../includes/favicon.php'; ?>
 </head>
 
 <body>

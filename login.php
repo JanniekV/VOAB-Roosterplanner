@@ -81,6 +81,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Rooster Maker</title>
     <link rel="stylesheet" href="style.css">
+    <?php include __DIR__ . '/includes/favicon.php'; ?>
 </head>
 
 <body>
