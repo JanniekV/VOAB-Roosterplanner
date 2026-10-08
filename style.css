@@ -598,6 +598,12 @@ input:not([type="checkbox"]):not([type="radio"]) {
     overflow-wrap: anywhere;
 }
 
+/* In een shift-kaartje (Mijn shifts / dashboard) staat het vakje onderaan de kaart */
+.shift-kaart .dag-opmerking,
+.shift-card .dag-opmerking {
+    margin: 10px 0 0;
+}
+
 button.dag-opmerking {
     cursor: pointer;
 }

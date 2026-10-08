@@ -147,6 +147,48 @@ try {
         $stmtMededeling->close();
     }
 }
+
+//Opmerkingen bij hele dagen ophalen (apart, zodat deze pagina ook werkt als dit mislukt)
+$opmerkingenPerDag = [];
+
+try {
+    $idBedrijvenOpmerking = (int)$_SESSION["idBedrijven"];
+
+    $sqlOpmerkingen = "
+        SELECT
+            datum,
+            tekst
+        FROM dagopmerkingen
+        WHERE idBedrijven = ?
+        AND datum >= CURDATE()
+    ";
+
+    $stmtOpmerkingen = $conn->prepare($sqlOpmerkingen);
+
+    if (!$stmtOpmerkingen) {
+        throw new Exception("Opmerkingen query kon niet worden voorbereid.");
+    }
+
+    $stmtOpmerkingen->bind_param("i", $idBedrijvenOpmerking);
+
+    if (!$stmtOpmerkingen->execute()) {
+        throw new Exception("Opmerkingen konden niet worden opgehaald.");
+    }
+
+    $resultOpmerkingen = $stmtOpmerkingen->get_result();
+
+    while ($opmerkingRij = $resultOpmerkingen->fetch_assoc()) {
+        $opmerkingenPerDag[$opmerkingRij["datum"]] = $opmerkingRij["tekst"];
+    }
+} catch (Exception $e) {
+
+    error_log("Dagopmerkingen ophalen fout: " . $e->getMessage());
+} finally {
+
+    if (isset($stmtOpmerkingen) && $stmtOpmerkingen instanceof mysqli_stmt) {
+        $stmtOpmerkingen->close();
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -200,6 +242,13 @@ try {
                             <p><strong>Datum:</strong> <?php echo $dagnamen[(int)date("N", strtotime($shift["starttijd"]))]; ?> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
                             <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
+                            <?php $opmerkingDag = $opmerkingenPerDag[date("Y-m-d", strtotime($shift["starttijd"]))] ?? ""; ?>
+                            <?php if ($opmerkingDag !== ""): ?>
+                                <div class="dag-opmerking">
+                                    <strong>Opmerking bij deze dag:</strong><br>
+                                    <?php echo nl2br(htmlspecialchars($opmerkingDag)); ?>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     <?php endwhile; ?>
                 <?php else: ?>
@@ -222,6 +271,13 @@ try {
                             <p><strong>Datum:</strong> <?php echo $dagnamen [(int)date("N", strtotime($shift["starttijd"]))]; ?> <?php echo date("d-m-Y", strtotime($shift["starttijd"])); ?></p>
                             <p><strong>Tijd:</strong> <?php echo date("H:i", strtotime($shift["starttijd"])); ?> - <?php echo date("H:i", strtotime($shift["eindtijd"])); ?></p>
                             <p><?php echo htmlspecialchars($shift["informatie"] ?? ""); ?></p>
+                            <?php $opmerkingDag = $opmerkingenPerDag[date("Y-m-d", strtotime($shift["starttijd"]))] ?? ""; ?>
+                            <?php if ($opmerkingDag !== ""): ?>
+                                <div class="dag-opmerking">
+                                    <strong>Opmerking bij deze dag:</strong><br>
+                                    <?php echo nl2br(htmlspecialchars($opmerkingDag)); ?>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     <?php endwhile; ?>
                 <?php else: ?>
