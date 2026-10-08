@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/voorkeuren.php';
 
 //Controleert of je bent ingelogd als een geregistreerde gebruiker en beheerder
 if (!isset($_SESSION["idGebruikers"]) || $_SESSION["rol"] !== "beheerder") {
@@ -131,6 +132,12 @@ try {
         if (!$stmt->execute()) {
 
             throw new Exception('Shift kon niet worden gewijzigd.');
+        }
+
+        //Alleen de voorkeur van de gekoppelde werknemer vervalt; die van anderen blijven op de achtergrond
+        //bewaard en komen weer in beeld als de shift later weer open komt te staan
+        if ($idGebruikers !== "") {
+            wisVoorkeurGebruiker($conn, $shift_id, (int)$idGebruikers, $idBedrijven);
         }
 
         header("Location: roosterMaken.php?maand=" . $redirectMaand);

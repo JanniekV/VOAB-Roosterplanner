@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/voorkeuren.php';
 
 $idGebruikers = (int)$_SESSION["idGebruikers"];
 $idBedrijven = (int)$_SESSION["idBedrijven"];
@@ -189,6 +190,9 @@ try {
         $stmtOpmerkingen->close();
     }
 }
+
+//Voorkeuren op open shifts (apart, zodat deze pagina ook werkt als de tabel ontbreekt)
+$voorkeurenPerShift = haalVoorkeuren($conn, $idBedrijven);
 ?>
 
 <!DOCTYPE html>
@@ -207,6 +211,10 @@ try {
 
     <main class="dashboard-container">
         <h1>Welkom <?php echo htmlspecialchars($_SESSION["gebruikersnaam"]); ?></h1>
+
+        <?php if (($_GET["fout"] ?? "") === "voorkeur"): ?>
+            <p class="error">Je voorkeur kon niet worden opgeslagen. Controleer of de database is bijgewerkt (tabel shift_voorkeuren).</p>
+        <?php endif; ?>
 
         <section class="mededeling-box">
             <div class="mededeling-header">
@@ -278,6 +286,25 @@ try {
                                     <?php echo nl2br(htmlspecialchars($opmerkingDag)); ?>
                                 </div>
                             <?php endif; ?>
+
+                            <?php
+                                $voorkeurLijst = $voorkeurenPerShift[(int)$shift["idShifts"]] ?? [];
+                                $heeftVoorkeur = heeftVoorkeur($voorkeurLijst, $idGebruikers);
+                            ?>
+                            <div class="voorkeur-blok">
+                                <?php if (!empty($voorkeurLijst)): ?>
+                                    <p class="voorkeur-namen"><strong>Voorkeur van:</strong> <?php echo htmlspecialchars(voorkeurNamen($voorkeurLijst)); ?></p>
+                                <?php endif; ?>
+
+                                <form method="post" action="shift_voorkeur.php">
+                                    <input type="hidden" name="idShifts" value="<?php echo (int)$shift["idShifts"]; ?>">
+                                    <input type="hidden" name="terug" value="dashboard">
+                                    <input type="hidden" name="actie" value="<?php echo $heeftVoorkeur ? 'intrekken' : 'geven'; ?>">
+                                    <button type="submit" class="voorkeur-knop <?php echo $heeftVoorkeur ? 'voorkeur-actief' : ''; ?>">
+                                        <?php echo $heeftVoorkeur ? 'Voorkeur intrekken' : 'Ik heb voorkeur voor deze shift'; ?>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     <?php endwhile; ?>
                 <?php else: ?>

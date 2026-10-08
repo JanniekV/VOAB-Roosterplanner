@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/voorkeuren.php';
 
 //Huidige maand ophalen
 $maandParam = $_GET["maand"] ?? date("Y-m-01");
@@ -135,6 +136,10 @@ try {
     }
 }
 
+//Voorkeuren op open shifts (apart, zodat het rooster ook werkt als de tabel ontbreekt)
+$voorkeurenPerShift = haalVoorkeuren($conn, (int)$_SESSION["idBedrijven"]);
+$mijnId = (int)$_SESSION["idGebruikers"];
+
 //Kalender gegevens
 $eersteWeekdag = (int)$maandStart->format("N");
 $aantalDagen = (int)$maandStart->format("t");
@@ -159,6 +164,10 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
     <?php include 'header.php'; ?>
 
     <main class="planner-container">
+        <?php if (($_GET["fout"] ?? "") === "voorkeur"): ?>
+            <p class="error">Je voorkeur kon niet worden opgeslagen. Controleer of de database is bijgewerkt (tabel shift_voorkeuren).</p>
+        <?php endif; ?>
+
         <div class="calendar-nav">
             <a href="?maand=<?php echo $vorigeMaand; ?>">&larr; Vorige maand</a>
             <h2><?php echo $maandTitel; ?></h2>
@@ -207,10 +216,16 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                             <?php
                                 $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
                                 $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                                $isOpen = empty($shift['idGebruikers']) && strtotime($shift['starttijd']) >= time();
+                                $voorkeurLijst = $isOpen ? ($voorkeurenPerShift[(int)$shift['idShifts']] ?? []) : [];
                             ?>
                             <button
                                 type="button"
                                 class="shift-item <?php echo $locatieClass; ?> <?php echo empty($shift['idGebruikers']) ? 'geen-werknemer' : ''; ?>"
+                                data-id="<?php echo (int)$shift['idShifts']; ?>"
+                                data-open="<?php echo $isOpen ? '1' : '0'; ?>"
+                                data-voorkeuren="<?php echo htmlspecialchars(voorkeurNamen($voorkeurLijst), ENT_QUOTES); ?>"
+                                data-heeft-voorkeur="<?php echo heeftVoorkeur($voorkeurLijst, $mijnId) ? '1' : '0'; ?>"
                                 data-locatie="<?php echo htmlspecialchars($shift['locatie'] ?? '', ENT_QUOTES); ?>"
                                 data-informatie="<?php echo htmlspecialchars($shift['informatie'] ?? '', ENT_QUOTES); ?>"
                                 data-starttijd="<?php echo date("d-m-Y H:i", strtotime($shift['starttijd'])); ?>"
@@ -220,6 +235,9 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                                 <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong>
                                 <?php if (!empty($shift["gebruikersnaam"])): ?>
                                     <br><small><?php echo htmlspecialchars($shift["gebruikersnaam"]); ?></small>
+                                <?php endif; ?>
+                                <?php if (!empty($voorkeurLijst)): ?>
+                                    <br><small class="voorkeur-teller">&#9733; <?php echo count($voorkeurLijst); ?> voorkeur</small>
                                 <?php endif; ?>
                             </button>
                         <?php endforeach; ?>
@@ -259,6 +277,19 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                 <p id="modalInformatie"></p>
             </div>
 
+            <div class="detail-row" id="modalVoorkeurRij" style="display: none;">
+                <span class="detail-label">Voorkeur van:</span>
+                <span id="modalVoorkeuren"></span>
+            </div>
+
+            <form method="post" action="shift_voorkeur.php" id="voorkeurForm" style="display: none;">
+                <input type="hidden" name="idShifts" id="voorkeurShiftId">
+                <input type="hidden" name="terug" value="rooster">
+                <input type="hidden" name="maand" value="<?php echo $maandStart->format("Y-m-01"); ?>">
+                <input type="hidden" name="actie" id="voorkeurActie">
+                <button type="submit" class="voorkeur-knop" id="voorkeurKnop"></button>
+            </form>
+
             <button type="button" class="close-button" onclick="sluitDetailModal()">Sluiten</button>
         </div>
     </div>
@@ -270,6 +301,22 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
             document.getElementById("modalStarttijd").textContent = button.dataset.starttijd || "";
             document.getElementById("modalEindtijd").textContent = button.dataset.eindtijd || "";
             document.getElementById("modalInformatie").textContent = button.dataset.informatie || "Geen extra informatie";
+
+            //Voorkeur: alleen bij open shifts in de toekomst
+            const isOpen = button.dataset.open === "1";
+            const heeftVoorkeur = button.dataset.heeftVoorkeur === "1";
+            const voorkeuren = button.dataset.voorkeuren || "";
+
+            document.getElementById("modalVoorkeurRij").style.display = voorkeuren ? "block" : "none";
+            document.getElementById("modalVoorkeuren").textContent = voorkeuren;
+            document.getElementById("voorkeurForm").style.display = isOpen ? "block" : "none";
+            document.getElementById("voorkeurShiftId").value = button.dataset.id || "";
+            document.getElementById("voorkeurActie").value = heeftVoorkeur ? "intrekken" : "geven";
+
+            const voorkeurKnop = document.getElementById("voorkeurKnop");
+            voorkeurKnop.textContent = heeftVoorkeur ? "Voorkeur intrekken" : "Ik heb voorkeur voor deze shift";
+            voorkeurKnop.classList.toggle("voorkeur-actief", heeftVoorkeur);
+
             document.getElementById("detailModal").style.display = "block";
         }
 

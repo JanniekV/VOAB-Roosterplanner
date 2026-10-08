@@ -154,6 +154,20 @@ CREATE TABLE IF NOT EXISTS dagopmerkingen (
 
 
 -- ------------------------------------------------------------
+-- Voorkeuren van werknemers op open shifts
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shift_voorkeuren (
+    idShiftVoorkeuren INT AUTO_INCREMENT PRIMARY KEY,
+    idBedrijven INT NOT NULL,
+    idShifts INT NOT NULL,
+    idGebruikers INT NOT NULL,
+    aangemaakt_op TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_shift_voorkeur (idShifts, idGebruikers),
+    INDEX idx_voorkeur_bedrijf (idBedrijven)
+);
+
+
+-- ------------------------------------------------------------
 -- Remember-me tokens ("Onthoud mij" bij het inloggen)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS remember_tokens (

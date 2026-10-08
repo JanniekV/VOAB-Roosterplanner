@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/voorkeuren.php';
 
 //Controleert of je bent ingelogd als een geregistreerde gebruiker en beheerder
 if (!isset($_SESSION["idGebruikers"]) || $_SESSION["rol"] !== "beheerder") {
@@ -60,6 +61,9 @@ try {
         if (!$stmt->execute()) {
             throw new Exception("Shift kon niet worden verwijderd.");
         }
+
+        //Voorkeuren van de verwijderde shift opruimen
+        wisVoorkeurenShift($conn, $shiftId, $idBedrijven);
     }
 
 } catch (Exception $e) {

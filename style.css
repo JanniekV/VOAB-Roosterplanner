@@ -1473,3 +1473,61 @@ body.modal-open {
         font-size: 1.1rem;
     }
 }
+
+/* Voorkeur op een open shift */
+.voorkeur-blok {
+    margin-top: 10px;
+}
+
+.voorkeur-namen {
+    margin: 0 0 6px;
+}
+
+.voorkeur-knop {
+    padding: 8px 12px;
+    border: 1px solid var(--kleur-button);
+    border-radius: 8px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.voorkeur-knop:hover {
+    background: #dbeafe;
+}
+
+.voorkeur-knop.voorkeur-actief {
+    background: #dbeafe;
+}
+
+.voorkeur-teller {
+    font-weight: bold;
+}
+
+.voorkeur-beheer {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f1f1f1;
+}
+
+.voorkeur-beheer-knoppen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+}
+
+.voorkeur-naam-knop {
+    padding: 6px 10px;
+    border: 1px solid var(--kleur-button);
+    border-radius: 999px;
+    background: #fff;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.voorkeur-naam-knop:hover {
+    background: #dbeafe;
+}

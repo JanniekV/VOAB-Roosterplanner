@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/voorkeuren.php';
 
 //Controleert of je bent ingelogd als een geregistreerde gebruiker en beheerder
 if (!isset($_SESSION["idGebruikers"]) || $_SESSION["rol"] !== "beheerder") {
@@ -259,6 +260,9 @@ try {
     }
 }
 
+//Voorkeuren op open shifts (apart, zodat het rooster ook werkt als de tabel ontbreekt)
+$voorkeurenPerShift = haalVoorkeuren($conn, $idBedrijven);
+
 //Kalendergegevens
 $eersteWeekdag = (int)$maandStart->format("N");
 
@@ -368,6 +372,7 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                             <?php
                                 $locatieSlug = strtolower(trim($shift['locatie'] ?? ''));
                                 $locatieClass = in_array($locatieSlug, ['bar', 'keuken'], true) ? 'shift-locatie-' . $locatieSlug : '';
+                                $voorkeurLijst = empty($shift['idGebruikers']) ? ($voorkeurenPerShift[(int)$shift['idShifts']] ?? []) : [];
                             ?>
                             <button
                                 type="button"
@@ -378,10 +383,14 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                                 data-starttijd="<?php echo date("Y-m-d\TH:i", strtotime($shift['starttijd'])); ?>"
                                 data-eindtijd="<?php echo date("Y-m-d\TH:i", strtotime($shift['eindtijd'])); ?>"
                                 data-idgebruiker="<?php echo $shift['idGebruikers'] ?? ''; ?>"
+                                data-voorkeuren="<?php echo htmlspecialchars(json_encode($voorkeurLijst), ENT_QUOTES); ?>"
                                 onclick="openEditModal(this)">
                                 <strong><?php echo date("H:i", strtotime($shift["starttijd"])); ?></strong>
                                 <?php if (!empty($shift["gebruikersnaam"])): ?>
                                     <br><small><?php echo htmlspecialchars($shift["gebruikersnaam"]); ?></small>
+                                <?php endif; ?>
+                                <?php if (!empty($voorkeurLijst)): ?>
+                                    <br><small class="voorkeur-teller">&#9733; <?php echo count($voorkeurLijst); ?> voorkeur</small>
                                 <?php endif; ?>
                             </button>
                         <?php endforeach; ?>
@@ -414,6 +423,12 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
                         </option>
                     <?php endwhile; ?>
                 </select>
+
+                <div id="voorkeurBlok" class="voorkeur-beheer" style="display: none;">
+                    <strong>Voorkeur van:</strong>
+                    <div id="voorkeurKnoppen" class="voorkeur-beheer-knoppen"></div>
+                    <small>Klik op een naam om die werknemer te kiezen, en sla daarna de shift op.</small>
+                </div>
 
                 <label for="informatie">Extra informatie</label>
                 <textarea name="informatie" id="informatie" rows="4"></textarea>
@@ -526,7 +541,28 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
             document.getElementById("informatie").value = "";
             document.getElementById("starttijd").value = "";
             document.getElementById("eindtijd").value = "";
+            toonVoorkeuren([]);
             document.getElementById("shiftModal").style.display = "block";
+        }
+
+        //Toont de werknemers die een voorkeur hebben voor deze shift als klikbare knoppen
+        function toonVoorkeuren(lijst) {
+            const blok = document.getElementById("voorkeurBlok");
+            const knoppen = document.getElementById("voorkeurKnoppen");
+            knoppen.innerHTML = "";
+
+            lijst.forEach(function(voorkeur) {
+                const knop = document.createElement("button");
+                knop.type = "button";
+                knop.className = "voorkeur-naam-knop";
+                knop.textContent = voorkeur.naam;
+                knop.onclick = function() {
+                    document.getElementById("idGebruikers").value = String(voorkeur.id);
+                };
+                knoppen.appendChild(knop);
+            });
+
+            blok.style.display = lijst.length > 0 ? "block" : "none";
         }
 
         function openEditModal(button) {
@@ -538,6 +574,15 @@ $dagnamen = [1 => "maandag", 2 => "dinsdag", 3 => "woensdag", 4 => "donderdag", 
             document.getElementById("informatie").value = button.dataset.informatie || "";
             document.getElementById("starttijd").value = button.dataset.starttijd || "";
             document.getElementById("eindtijd").value = button.dataset.eindtijd || "";
+
+            let voorkeuren = [];
+            try {
+                voorkeuren = JSON.parse(button.dataset.voorkeuren || "[]");
+            } catch (e) {
+                voorkeuren = [];
+            }
+            toonVoorkeuren(voorkeuren);
+
             document.getElementById("shiftModal").style.display = "block";
         }
 
