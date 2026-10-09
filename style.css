@@ -1484,21 +1484,29 @@ body.modal-open {
 }
 
 .voorkeur-knop {
-    padding: 8px 12px;
-    border: 1px solid var(--kleur-button);
-    border-radius: 8px;
-    background: #fff;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 5px;
+    background: var(--kleur-button);
+    color: var(--kleur-white);
     font-family: inherit;
     font-size: 0.9rem;
+    font-weight: bold;
     cursor: pointer;
 }
 
 .voorkeur-knop:hover {
-    background: #dbeafe;
+    background: var(--kleur-button-hover);
 }
 
+/* Voorkeur is al gegeven: knop om in te trekken, in het grijs */
 .voorkeur-knop.voorkeur-actief {
-    background: #dbeafe;
+    background: var(--kleur-button-secondary);
+    color: var(--kleur-black);
+}
+
+.voorkeur-knop.voorkeur-actief:hover {
+    background: #c9c9c9;
 }
 
 .voorkeur-teller {
@@ -1520,14 +1528,53 @@ body.modal-open {
 }
 
 .voorkeur-naam-knop {
-    padding: 6px 10px;
-    border: 1px solid var(--kleur-button);
+    padding: 6px 12px;
+    border: none;
     border-radius: 999px;
-    background: #fff;
+    background: var(--kleur-button);
+    color: var(--kleur-white);
     font-family: inherit;
+    font-weight: bold;
     cursor: pointer;
 }
 
 .voorkeur-naam-knop:hover {
-    background: #dbeafe;
+    background: var(--kleur-button-hover);
+}
+
+/* Login- en startpagina: logo, uitleg en voettekst */
+.login-logo {
+    display: block;
+    width: 72px;
+    height: auto;
+    margin: 0 auto 12px;
+}
+
+.login-uitleg,
+.login-hulp {
+    color: #555;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.login-hulp {
+    margin: 16px 0 0;
+}
+
+.login-voet {
+    margin: -60px auto 30px;
+    text-align: center;
+    color: #666;
+    font-size: 0.8rem;
+}
+
+.login-voet p {
+    margin: 4px 0;
+}
+
+@media (max-width: 768px) {
+    .login-voet {
+        margin-top: 0;
+        padding: 0 16px;
+    }
 }

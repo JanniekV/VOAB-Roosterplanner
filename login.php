@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/includes/beveiliging.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/includes/remember_me.php';
 
@@ -11,9 +12,6 @@ if (onthoudMijValideren($conn)) {
 }
 
 onthoudMijOpruimen($conn);
-
-// inloggen als beheerder: JanniekV WW:Test@9571 <- Standaard wachtwoord
-// inloggen als werknemer: Tanja WW:Werknemer2!
 
 $foutmelding = "";
 
@@ -79,7 +77,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Rooster Maker</title>
+    <title>Inloggen - VOAB Roosterplanner</title>
+    <meta name="description" content="Inlogpagina van de VOAB Roosterplanner, het roosterprogramma voor medewerkers van VOAB.">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="style.css">
     <?php include __DIR__ . '/includes/favicon.php'; ?>
 </head>
@@ -87,7 +87,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <body>
 
     <div class="login-container">
-        <h1>Login</h1>
+        <img src="images/voabLogo.png" alt="VOAB logo" class="login-logo">
+        <h1>Inloggen</h1>
+        <p class="login-uitleg">
+            Log in met je persoonlijke account om je rooster, verlofaanvragen en uren te bekijken.
+        </p>
 
         <?php if ($foutmelding != ""): ?>
             <p class="error"><?php echo $foutmelding; ?></p>
@@ -95,10 +99,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <form method="POST" action="">
             <label for="gebruikersnaam">Gebruikersnaam</label>
-            <input type="text" name="gebruikersnaam" id="gebruikersnaam" required>
+            <input type="text" name="gebruikersnaam" id="gebruikersnaam" autocomplete="username" required>
 
             <label for="wachtwoord">Wachtwoord</label>
-            <input type="password" name="wachtwoord" id="wachtwoord" required>
+            <input type="password" name="wachtwoord" id="wachtwoord" autocomplete="current-password" required>
 
             <label class="onthoud-mij-label">
                 <input type="checkbox" name="onthoud_mij" id="onthoud_mij">
@@ -107,7 +111,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <button type="submit">Inloggen</button>
         </form>
+
+        <p class="login-hulp">
+            Wachtwoord vergeten of geen account? Neem contact op met de beheerder van VOAB.
+        </p>
     </div>
+
+    <footer class="login-voet">
+        <p>VOAB Roosterplanner &middot; Alleen voor medewerkers van VOAB</p>
+        <p>Je gegevens worden beveiligd verstuurd en alleen gebruikt voor het rooster.</p>
+    </footer>
 
 </body>
 
