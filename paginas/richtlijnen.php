@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/opmaak.php';
 
 //Alle ingelogde gebruikers mogen deze pagina bekijken, ongeacht rol
 $idBedrijven = (int)$_SESSION["idBedrijven"];
@@ -67,7 +68,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["nieuwe_richtlijn"]) &
 
     try {
         $titel = trim($_POST["titel"] ?? "");
-        $inhoud = trim($_POST["inhoud"] ?? "");
+        $inhoud = schoonOpmaak($_POST["inhoud"] ?? "");
         $kanBewerken = isset($_POST["bewerkbaar_door_gebruikers"]) ? 1 : 0;
 
         //Een nieuwe bladwijzer komt automatisch onderaan; daarna kan de beheerder hem slepen
@@ -127,7 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn"]) &
     try {
         $richtlijnId = (int)($_POST["richtlijn_id"] ?? 0);
         $titel = trim($_POST["titel"] ?? "");
-        $inhoud = trim($_POST["inhoud"] ?? "");
+        $inhoud = schoonOpmaak($_POST["inhoud"] ?? "");
         $kanBewerken = isset($_POST["bewerkbaar_door_gebruikers"]) ? 1 : 0;
 
         $sql = "
@@ -176,7 +177,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["bewerk_richtlijn_inho
     $terugParameters = "?id=" . $richtlijnId;
 
     try {
-        $inhoud = trim($_POST["inhoud"] ?? "");
+        $inhoud = schoonOpmaak($_POST["inhoud"] ?? "");
 
         //De server controleert zelf of dit mag; de knop in de pagina is alleen voor het gemak
         $sqlCheck = "
@@ -400,6 +401,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Regels en richtlijnen</title>
     <link rel="stylesheet" href="../style.css">
+    <script src="../js/opmaak-editor.js" defer></script>
     <?php include __DIR__ . '/../includes/favicon.php'; ?>
 </head>
 
@@ -487,7 +489,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
                         <?php endif; ?>
                     </div>
 
-                    <p class="richtlijnen-tekst"><?php echo nl2br(htmlspecialchars($geselecteerdeRichtlijn['inhoud'] ?? '')); ?></p>
+                    <div class="richtlijnen-tekst"><?php echo toonOpmaak($geselecteerdeRichtlijn['inhoud'] ?? ''); ?></div>
                 <?php else: ?>
                     <p>
                         <?php echo $rol === "beheerder"
@@ -512,7 +514,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
                     <input type="text" name="titel" id="nieuwe_titel" required>
 
                     <label for="nieuwe_inhoud">Inhoud</label>
-                    <textarea name="inhoud" id="nieuwe_inhoud" rows="10"></textarea>
+                    <textarea name="inhoud" id="nieuwe_inhoud" class="opmaak-veld" rows="10"></textarea>
 
                     <div class="checkbox-groep checkbox-groep-een">
                         <label><input type="checkbox" name="bewerkbaar_door_gebruikers" id="nieuwe_bewerkbaar"> Gebruikers mogen deze bladwijzer bewerken</label>
@@ -538,7 +540,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
                     <input type="text" name="titel" id="bewerk_titel" required>
 
                     <label for="bewerk_inhoud">Inhoud</label>
-                    <textarea name="inhoud" id="bewerk_inhoud" rows="10"></textarea>
+                    <textarea name="inhoud" id="bewerk_inhoud" class="opmaak-veld" rows="10"></textarea>
 
                     <div class="checkbox-groep checkbox-groep-een">
                         <label><input type="checkbox" name="bewerkbaar_door_gebruikers" id="bewerk_bewerkbaar"> Gebruikers mogen deze bladwijzer bewerken</label>
@@ -583,7 +585,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
             function openBewerkModal(button) {
                 document.getElementById("bewerk_richtlijn_id").value = button.dataset.id;
                 document.getElementById("bewerk_titel").value = button.dataset.titel || "";
-                document.getElementById("bewerk_inhoud").value = button.dataset.inhoud || "";
+                opmaakZetWaarde(document.getElementById("bewerk_inhoud"), button.dataset.inhoud || "");
                 document.getElementById("bewerk_bewerkbaar").checked = button.dataset.bewerkbaar === "1";
                 document.getElementById("bewerkRichtlijnModal").style.display = "block";
             }
@@ -757,7 +759,7 @@ if ($melding === "" && ($_GET["fout"] ?? "") === "niet_bewerkbaar") {
                     <input type="hidden" name="richtlijn_id" value="<?php echo (int)$geselecteerdeRichtlijn['idRichtlijnen']; ?>">
 
                     <label for="gebruiker_inhoud">Inhoud</label>
-                    <textarea name="inhoud" id="gebruiker_inhoud" rows="10"><?php echo htmlspecialchars($geselecteerdeRichtlijn['inhoud'] ?? ''); ?></textarea>
+                    <textarea name="inhoud" id="gebruiker_inhoud" class="opmaak-veld" rows="10"><?php echo htmlspecialchars($geselecteerdeRichtlijn['inhoud'] ?? ''); ?></textarea>
 
                     <div class="modal-actions">
                         <button type="button" class="secondary-button" onclick="sluitGebruikerBewerkModal()">Annuleren</button>
