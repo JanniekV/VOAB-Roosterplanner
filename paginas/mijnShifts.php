@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/ruilen.php';
 
 $idGebruikers = (int)$_SESSION["idGebruikers"];
 
@@ -174,6 +175,55 @@ try {
         $stmtOpmerkingen->close();
     }
 }
+
+//Gegevens voor ruilverzoeken (apart, zodat deze pagina ook werkt als de tabel ontbreekt)
+$ruilCollegas = [];
+$ruilShifts = [];
+$ruilOpenShifts = [];
+
+try {
+    $idBedrijvenRuil = (int)$_SESSION["idBedrijven"];
+
+    $ruilCollegas = ruilQuery(
+        $conn,
+        "SELECT idGebruikers, gebruikersnaam FROM gebruikers WHERE idBedrijven = ? AND idGebruikers <> ? ORDER BY gebruikersnaam ASC",
+        "ii",
+        [$idBedrijvenRuil, $idGebruikers]
+    );
+
+    $collegaShifts = ruilQuery(
+        $conn,
+        "SELECT idShifts, idGebruikers, locatie, starttijd, eindtijd
+         FROM shifts
+         WHERE idBedrijven = ? AND idGebruikers IS NOT NULL AND idGebruikers <> ? AND starttijd > NOW()
+         ORDER BY starttijd ASC",
+        "ii",
+        [$idBedrijvenRuil, $idGebruikers]
+    );
+
+    foreach ($collegaShifts as $collegaShift) {
+        $ruilShifts[(int)$collegaShift["idGebruikers"]][] = [
+            "id" => (int)$collegaShift["idShifts"],
+            "datum" => date("Y-m-d", strtotime($collegaShift["starttijd"])),
+            "tekst" => ruilShiftTekst($collegaShift)
+        ];
+    }
+
+    //Shifts van mij waar al een openstaand ruilverzoek voor is
+    $openVerzoeken = ruilQuery(
+        $conn,
+        "SELECT idShiftAanvrager FROM shift_ruilverzoeken WHERE idBedrijven = ? AND idAanvrager = ? AND status = 'In afwachting'",
+        "ii",
+        [$idBedrijvenRuil, $idGebruikers]
+    );
+
+    foreach ($openVerzoeken as $openVerzoek) {
+        $ruilOpenShifts[(int)$openVerzoek["idShiftAanvrager"]] = true;
+    }
+} catch (Exception $e) {
+
+    error_log("Ruildata ophalen fout: " . $e->getMessage());
+}
 ?>
 
 <!DOCTYPE html>
@@ -225,6 +275,18 @@ try {
                                 <?php echo nl2br(htmlspecialchars($opmerkingDag)); ?>
                             </div>
                         <?php endif; ?>
+
+                        <?php if (!empty($ruilOpenShifts[(int)$shift["idShifts"]])): ?>
+                            <p class="ruil-uitleg">Ruilverzoek in afwachting (zie <a href="ruilen.php">Ruilen</a>)</p>
+                        <?php elseif (!empty($ruilCollegas)): ?>
+                            <button
+                                type="button"
+                                class="primary-button ruil-knop"
+                                data-id="<?php echo (int)$shift["idShifts"]; ?>"
+                                data-tekst="<?php echo htmlspecialchars(ruilShiftTekst($shift), ENT_QUOTES); ?>"
+                                data-datum="<?php echo date("Y-m-d", strtotime($shift["starttijd"])); ?>"
+                                onclick="openRuilModal(this)">Ruil aanvragen</button>
+                        <?php endif; ?>
                     </div>
                 <?php endwhile; ?>
             <?php else: ?>
@@ -232,6 +294,45 @@ try {
             <?php endif; ?>
         </div>
     </main>
+
+    <div id="ruilModal" class="modal">
+        <div class="modal-content">
+            <h3>Ruil aanvragen</h3>
+            <p>Jouw shift: <strong id="ruilEigenShift"></strong></p>
+
+            <form method="post" action="ruil_actie.php">
+                <input type="hidden" name="actie" value="aanvragen">
+                <input type="hidden" name="idShiftAanvrager" id="ruilShiftId">
+
+                <label for="ruilCollega">Collega</label>
+                <select name="idOntvanger" id="ruilCollega" required onchange="vulRuilShifts()">
+                    <option value="">Kies een collega</option>
+                    <?php foreach ($ruilCollegas as $collega): ?>
+                        <option value="<?php echo (int)$collega["idGebruikers"]; ?>"><?php echo htmlspecialchars($collega["gebruikersnaam"]); ?></option>
+                    <?php endforeach; ?>
+                </select>
+
+                <label for="ruilTerug">Wat krijg je terug?</label>
+                <select name="idShiftOntvanger" id="ruilTerug">
+                    <option value="0">Niets, ik sta mijn shift af</option>
+                </select>
+                <small class="opmerking-hint">
+                    Werken jullie allebei op dezelfde dag en willen jullie van tijd wisselen (bijvoorbeeld wie opent en wie sluit)?
+                    Kies dan hierboven de shift van je collega. Shifts op dezelfde dag staan bovenaan.
+                </small>
+
+                <label for="ruilReden">Reden (niet verplicht)</label>
+                <textarea name="reden" id="ruilReden" rows="3" maxlength="255"></textarea>
+
+                <small class="opmerking-hint">Je collega moet het verzoek eerst accepteren. De beheerder ziet de ruil daarna terug in het overzicht.</small>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" onclick="sluitRuilModal()">Annuleren</button>
+                    <button type="submit" class="primary-button">Verzoek versturen</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div id="profielModal" class="modal">
         <div class="modal-content">
@@ -282,10 +383,69 @@ try {
             document.body.classList.remove("modal-open");
         }
 
+        const ruilShifts = <?php echo json_encode((object)$ruilShifts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+        let ruilEigenDatum = "";
+
+        function openRuilModal(knop) {
+            document.getElementById("ruilShiftId").value = knop.dataset.id;
+            document.getElementById("ruilEigenShift").textContent = knop.dataset.tekst;
+            ruilEigenDatum = knop.dataset.datum || "";
+            document.getElementById("ruilCollega").value = "";
+            document.getElementById("ruilReden").value = "";
+            vulRuilShifts();
+            document.getElementById("ruilModal").style.display = "block";
+            document.body.classList.add("modal-open");
+        }
+
+        function sluitRuilModal() {
+            document.getElementById("ruilModal").style.display = "none";
+            document.body.classList.remove("modal-open");
+        }
+
+        //Vult de keuzelijst met de toekomstige shifts van de gekozen collega
+        function vulRuilShifts() {
+            const keuze = document.getElementById("ruilTerug");
+            const collegaId = document.getElementById("ruilCollega").value;
+            keuze.innerHTML = "";
+
+            const geenTerug = document.createElement("option");
+            geenTerug.value = "0";
+            geenTerug.textContent = "Niets, ik sta mijn shift af";
+            keuze.appendChild(geenTerug);
+
+            //Shifts van de collega op dezelfde dag eerst, en de eerste hiervan alvast gekozen
+            const shifts = (ruilShifts[collegaId] || []).slice().sort(function(a, b) {
+                return (b.datum === ruilEigenDatum ? 1 : 0) - (a.datum === ruilEigenDatum ? 1 : 0);
+            });
+
+            let eersteZelfdeDag = null;
+
+            shifts.forEach(function(shift) {
+                const zelfdeDag = shift.datum === ruilEigenDatum;
+                const optie = document.createElement("option");
+                optie.value = String(shift.id);
+                optie.textContent = "Ruilen voor: " + shift.tekst + (zelfdeDag ? " (zelfde dag)" : "");
+                keuze.appendChild(optie);
+
+                if (zelfdeDag && eersteZelfdeDag === null) {
+                    eersteZelfdeDag = optie;
+                }
+            });
+
+            if (eersteZelfdeDag !== null) {
+                eersteZelfdeDag.selected = true;
+            }
+        }
+
         window.onclick = function(event) {
             const modal = document.getElementById("profielModal");
             if (event.target === modal) {
                 sluitProfielModal();
+            }
+
+            if (event.target === document.getElementById("ruilModal")) {
+                sluitRuilModal();
             }
         }
     </script>

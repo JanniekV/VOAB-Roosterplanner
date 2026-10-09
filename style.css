@@ -1578,3 +1578,104 @@ body.modal-open {
         padding: 0 16px;
     }
 }
+
+/* Ruilverzoeken */
+.ruilen-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.ruil-sectie {
+    margin-top: 20px;
+}
+
+.ruil-kaart {
+    padding: 12px 0;
+    border-top: 1px solid #e3e3e3;
+}
+
+.ruil-kaart:first-of-type {
+    border-top: none;
+}
+
+.ruil-kaart p {
+    margin: 0 0 8px;
+}
+
+.ruil-reden,
+.ruil-uitleg {
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.ruil-succes {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #d4edda;
+    color: #155724;
+}
+
+.ruil-knop {
+    margin-top: 10px;
+}
+
+.ruil-banner {
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff3cd;
+    color: #856404;
+}
+
+.ruil-dashboard {
+    margin-top: 20px;
+}
+
+.ruil-lijst {
+    margin: 0 0 10px;
+    padding-left: 18px;
+}
+
+.ruil-lijst li {
+    margin-bottom: 6px;
+}
+
+.nav-badge {
+    display: inline-block;
+    min-width: 18px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--kleur-error);
+    color: var(--kleur-white);
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.status-in-afwachting {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-geaccepteerd {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-afgewezen,
+.status-niet-uitgevoerd {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-ingetrokken {
+    background: #e3e3e3;
+    color: #333;
+}
+
+@media (max-width: 768px) {
+    .ruilen-container {
+        padding: 12px;
+    }
+}

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/voorkeuren.php';
+require_once __DIR__ . '/../includes/ruilen.php';
 
 $idGebruikers = (int)$_SESSION["idGebruikers"];
 $idBedrijven = (int)$_SESSION["idBedrijven"];
@@ -193,6 +194,30 @@ try {
 
 //Voorkeuren op open shifts (apart, zodat deze pagina ook werkt als de tabel ontbreekt)
 $voorkeurenPerShift = haalVoorkeuren($conn, $idBedrijven);
+
+//Ruilverzoeken: openstaande verzoeken aan deze gebruiker, en voor de beheerder de recente ruilen
+$aantalRuilverzoeken = telInkomendeRuilverzoeken($conn, $idGebruikers, $idBedrijven);
+$recenteRuilen = [];
+
+if ($rol === "beheerder") {
+    try {
+        $recenteRuilen = ruilQuery(
+            $conn,
+            "SELECT r.*, ga.gebruikersnaam AS naam_aanvrager, go.gebruikersnaam AS naam_ontvanger
+             FROM shift_ruilverzoeken r
+             LEFT JOIN gebruikers ga ON ga.idGebruikers = r.idAanvrager
+             LEFT JOIN gebruikers go ON go.idGebruikers = r.idOntvanger
+             WHERE r.idBedrijven = ? AND r.status = 'Geaccepteerd'
+             ORDER BY r.afgehandeld_op DESC
+             LIMIT 5",
+            "i",
+            [$idBedrijven]
+        );
+    } catch (Exception $e) {
+
+        error_log("Recente ruilen ophalen fout: " . $e->getMessage());
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -215,6 +240,13 @@ $voorkeurenPerShift = haalVoorkeuren($conn, $idBedrijven);
 
         <?php if (($_GET["fout"] ?? "") === "voorkeur"): ?>
             <p class="error">Je voorkeur kon niet worden opgeslagen. Controleer of de database is bijgewerkt (tabel shift_voorkeuren).</p>
+        <?php endif; ?>
+
+        <?php if ($aantalRuilverzoeken > 0): ?>
+            <p class="ruil-banner">
+                Je hebt <?php echo $aantalRuilverzoeken; ?> ruilverzoek<?php echo $aantalRuilverzoeken > 1 ? "en" : ""; ?> van een collega.
+                <a href="ruilen.php">Bekijk en reageer</a>
+            </p>
         <?php endif; ?>
 
         <section class="mededeling-box">
@@ -313,6 +345,30 @@ $voorkeurenPerShift = haalVoorkeuren($conn, $idBedrijven);
                 <?php endif; ?>
             </section>
         </div>
+
+        <?php if ($rol === "beheerder"): ?>
+            <section class="dashboard-box ruil-dashboard">
+                <h2>Recente ruilen</h2>
+
+                <?php if (empty($recenteRuilen)): ?>
+                    <p>Er zijn nog geen shifts geruild.</p>
+                <?php else: ?>
+                    <ul class="ruil-lijst">
+                        <?php foreach ($recenteRuilen as $ruil): ?>
+                            <li>
+                                <strong><?php echo htmlspecialchars($ruil["naam_aanvrager"] ?? "(verwijderd)"); ?></strong>
+                                &harr;
+                                <strong><?php echo htmlspecialchars($ruil["naam_ontvanger"] ?? "(verwijderd)"); ?></strong>:
+                                <?php echo htmlspecialchars($ruil["aanvrager_shift_tekst"]); ?>
+                                <?php echo !empty($ruil["ontvanger_shift_tekst"]) ? " &harr; " . htmlspecialchars($ruil["ontvanger_shift_tekst"]) : " (overgenomen)"; ?>
+                                <small>(<?php echo date("d-m H:i", strtotime($ruil["afgehandeld_op"])); ?>)</small>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <a href="ruilen.php">Alle ruilen bekijken</a>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
     </main>
 
     <?php if ($rol === "beheerder"): ?>

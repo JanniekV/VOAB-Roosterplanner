@@ -168,6 +168,29 @@ CREATE TABLE IF NOT EXISTS shift_voorkeuren (
 
 
 -- ------------------------------------------------------------
+-- Ruilverzoeken tussen werknemers
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS shift_ruilverzoeken (
+    idRuilverzoeken INT AUTO_INCREMENT PRIMARY KEY,
+    idBedrijven INT NOT NULL,
+    idAanvrager INT NOT NULL,
+    idShiftAanvrager INT NOT NULL,
+    idOntvanger INT NOT NULL,
+    idShiftOntvanger INT NULL,
+    aanvrager_shift_tekst VARCHAR(120) NOT NULL,
+    ontvanger_shift_tekst VARCHAR(120) NULL,
+    reden VARCHAR(255) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'In afwachting',
+    melding VARCHAR(255) NULL,
+    aangemaakt_op TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    afgehandeld_op DATETIME NULL,
+    INDEX idx_ruil_bedrijf (idBedrijven),
+    INDEX idx_ruil_ontvanger (idOntvanger, status),
+    INDEX idx_ruil_aanvrager (idAanvrager, status)
+);
+
+
+-- ------------------------------------------------------------
 -- Remember-me tokens ("Onthoud mij" bij het inloggen)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS remember_tokens (

@@ -16,6 +16,8 @@
     <?php
         //$huidigeFile komt al uit includes/auth_check.php, hier alleen als terugval
         $huidigeFile = $huidigeFile ?? basename($_SERVER['PHP_SELF']);
+        require_once __DIR__ . '/../includes/ruilen.php';
+        $ruilTeller = telInkomendeRuilverzoeken($conn, (int)$_SESSION['idGebruikers'], (int)$_SESSION['idBedrijven']);
         $beheerPaginas = ['roosterMaken.php', 'werknemers.php'];
         $isBeheerPagina = in_array($huidigeFile, $beheerPaginas, true);
 
@@ -30,6 +32,7 @@
         <a href="dashboard.php" class="<?php echo navLinkClass('dashboard.php', $huidigeFile); ?>">Dashboard</a>
         <a href="mijnShifts.php" class="<?php echo navLinkClass('mijnShifts.php', $huidigeFile); ?>">Mijn shifts</a>
         <a href="rooster.php" class="<?php echo navLinkClass('rooster.php', $huidigeFile); ?>">Rooster</a>
+        <a href="ruilen.php" class="<?php echo navLinkClass('ruilen.php', $huidigeFile); ?>">Ruilen<?php if ($ruilTeller > 0): ?> <span class="nav-badge"><?php echo $ruilTeller; ?></span><?php endif; ?></a>
         <a href="verlof.php" class="<?php echo navLinkClass('verlof.php', $huidigeFile); ?>">Verlof aanvragen</a>
         <a href="uren.php" class="<?php echo navLinkClass('uren.php', $huidigeFile); ?>">Uren registreren</a>
         <a href="richtlijnen.php" class="<?php echo navLinkClass('richtlijnen.php', $huidigeFile); ?>">Regels en richtlijnen</a>
